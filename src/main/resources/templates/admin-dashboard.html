@@ -201,7 +201,8 @@
             cursor: pointer; transition: 0.25s;
         }
         .radio-option:hover { background: rgba(255,255,255,0.06); border-color: var(--border-light); }
-        .radio-option input[type="radio"] { display: none; }
+        .radio-option input[type="radio"],
+        .radio-option input[type="checkbox"].role-checkbox { display: none; }
         .custom-radio { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #555; display: inline-block; transition: 0.2s; box-sizing: border-box; flex-shrink: 0; }
 
         .radio-text { font-size: 14.5px; font-weight: 600; color: #fff; }
@@ -210,8 +211,8 @@
         .modal-role { border-color: rgba(212, 175, 55, 0.3); }
         .modal-role::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, transparent, #d4af37, transparent); }
         .modal-role .modal-icon { background: rgba(212, 175, 55, 0.15); border: 1px solid rgba(212, 175, 55, 0.3); color: #d4af37; }
-        .role-radio:checked + .custom-radio { border-color: #d4af37 !important; background: #d4af37 !important; box-shadow: 0 0 12px rgba(212, 175, 55, 0.5) !important; }
-        .role-radio:checked ~ div .radio-text { color: #d4af37 !important; }
+        .role-checkbox:checked + .custom-radio { border-color: #d4af37 !important; background: #d4af37 !important; box-shadow: 0 0 12px rgba(212, 175, 55, 0.5) !important; }
+        .role-checkbox:checked ~ div .radio-text { color: #d4af37 !important; }
 
         /* Modal Khóa (Màu Đỏ) */
         .modal-ban { border-color: rgba(239, 68, 68, 0.3); }
@@ -247,11 +248,22 @@
         <span>ADMIN</span>
     </div>
     <ul class="nav-links">
-        <li sec:authorize="hasPermission('USER', 'READ')"><a th:href="@{/admin/dashboard}" class="active">🛡 Quản lý Tài khoản</a></li>
-        <li sec:authorize="hasPermission('PRODUCT', 'READ')"><a th:href="@{/admin/products}">📦 Quản lý Sản phẩm</a></li>
-        <li sec:authorize="hasPermission('PRODUCT', 'EDIT_STOCK')"><a th:href="@{/admin/orders}">🧾 Quản lý Đơn hàng</a></li>
-        <li sec:authorize="hasPermission('PRODUCT', 'READ')"><a th:href="@{/admin/sockets}">🔌 Giám sát Socket</a></li>
-        <li><a th:href="@{/}">🏠 Quay lại Website</a></li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'READ')">
+            <a th:href="@{/admin/dashboard}" class="active">🛡 Quản lý Tài khoản</a>
+        </li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('PRODUCT', 'READ')">
+            <a th:href="@{/admin/products}">📦 Quản lý Sản phẩm</a>
+        </li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'READ')">
+            <a th:href="@{/admin/orders}">🧾 Quản lý Đơn hàng</a>
+        </li>
+
+        <!-- THÊM ĐOẠN NÀY ĐỂ HIỂN THỊ MENU HỖ TRỢ KHÁCH HÀNG -->
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')">
+            <a th:href="@{/admin/chat}" class="nav-item">💬 Hỗ trợ Khách hàng</a>
+        </li>
+
+        <li><a th:href="@{/}" class="nav-item">🏠 Quay lại Website</a></li>
         <li style="margin-top: auto;">
             <form th:action="@{/logout}" method="post" style="margin: 0; padding: 0;">
                 <button type="submit" class="logout-btn">
@@ -269,13 +281,11 @@
             <p>Quản lý toàn bộ tài khoản và phân quyền trên hệ thống Panthera Hub</p>
         </div>
 
-        <!-- HIỂN THỊ TÀI KHOẢN ĐANG ĐĂNG NHẬP -->
         <div class="user-profile-badge" th:if="${currentUser != null}">
             <div class="user-profile-info">
                 <div class="user-profile-name" th:text="${currentUser.username}">Username</div>
                 <div class="user-profile-role" th:text="${currentUser.role}">ROLE</div>
             </div>
-            <!-- Lấy chữ cái đầu tiên của username làm Avatar -->
             <div class="user-avatar" th:text="${#strings.substring(currentUser.username, 0, 1).toUpperCase()}">U</div>
         </div>
     </div>
@@ -311,10 +321,12 @@
                 <td style="font-weight: 700; color: #fff; font-size: 15px;" th:text="${u.username}">admin</td>
                 <td style="font-family: monospace; color: var(--text-muted);" th:text="${u.userId}">uuid</td>
                 <td>
-                    <span th:if="${u.role == 'ADMIN'}" class="badge-role badge-admin">ADMINISTRATOR</span>
-                    <span th:if="${u.role == 'SHOP_MANAGER'}" class="badge-role badge-shop-manager">SHOP MANAGER</span>
-                    <span th:if="${u.role == 'EMPLOYEE'}" class="badge-role badge-employee">EMPLOYEE</span>
-                    <span th:if="${u.role == 'USER' or u.role == null}" class="badge-role badge-user">USER</span>
+                    <span th:if="${u.role != null and #strings.contains(u.role, 'ADMIN')}" class="badge-role badge-admin">ADMINISTRATOR</span>
+                    <span th:if="${u.role != null and #strings.contains(u.role, 'SHOP_MANAGER')}" class="badge-role badge-shop-manager">SHOP MANAGER</span>
+                    <span th:if="${u.role != null and #strings.contains(u.role, 'EMPLOYEE')}" class="badge-role badge-employee">EMPLOYEE</span>
+                    <span th:if="${u.role != null and #strings.contains(u.role, 'ORDER_MANAGER')}" class="badge-role" style="background: rgba(168, 85, 247, 0.15); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3);">ORDER MGR</span>
+                    <span th:if="${u.role != null and #strings.contains(u.role, 'CUSTOMER_SUPPORT')}" class="badge-role" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">SUPPORT MGR</span>
+                    <span th:if="${u.role == 'USER' or u.role == null or u.role == ''}" class="badge-role badge-user">USER</span>
                 </td>
                 <td>
                     <span th:if="${u.status == 'BANNED'}" class="badge-status badge-banned">Đã khóa</span>
@@ -322,18 +334,15 @@
                 </td>
                 <td style="text-align: right;">
                     <div class="action-dropdown" sec:authorize="hasPermission('USER', 'WRITE') or hasPermission('USER', 'DELETE')">
-                        <!-- Nút bật tắt dropdown menu -->
                         <button type="button" class="action-btn" onclick="toggleDropdown(this, event)">Tuỳ chọn ▼</button>
 
                         <div class="dropdown-menu">
-                            <!-- Nút Phân quyền hệ thống: Chỉ hiện khi có quyền USER_WRITE -->
                             <button type="button"
                                     sec:authorize="hasPermission('USER', 'WRITE')"
                                     th:onclick="openRoleModal([[${u.userId}]], [[${u.username}]], [[${u.role != null ? u.role : 'USER'}]])">
                                 👑 Cấu hình Phân quyền
                             </button>
 
-                            <!-- Nút Khóa tài khoản: Chỉ hiện khi có quyền USER_WRITE -->
                             <button type="button"
                                     sec:authorize="hasPermission('USER', 'WRITE')"
                                     th:if="${u.status != 'BANNED'}"
@@ -341,13 +350,11 @@
                                 🔒 Khóa tài khoản (Ban)
                             </button>
 
-                            <!-- Nút Mở khóa: Chỉ hiện khi có quyền USER_WRITE -->
                             <form th:action="@{/admin/users/toggle-ban}" method="post" th:if="${u.status == 'BANNED'}" sec:authorize="hasPermission('USER', 'WRITE')">
                                 <input type="hidden" name="userId" th:value="${u.userId}">
                                 <button type="submit" style="color: #34d399;">✅ Mở khóa tài khoản</button>
                             </form>
 
-                            <!-- Nút Xóa: Chỉ hiện khi có quyền USER_DELETE và đã được đổi tên -->
                             <form th:action="@{/admin/users/delete}" method="post"
                                   sec:authorize="hasPermission('USER', 'DELETE')"
                                   onsubmit="return confirm('Hành động này không thể hoàn tác! Bạn có chắc chắn muốn xóa tài khoản này?');">
@@ -379,10 +386,10 @@
             <input type="hidden" name="userId" id="roleModalUserId">
 
             <div>
-                <label class="section-label">CHỌN VAI TRÒ</label>
+                <label class="section-label">CHỌN VAI TRÒ (Có thể chọn nhiều vai trò nhân viên)</label>
                 <div class="radio-group">
                     <label class="radio-option">
-                        <input type="radio" name="role" value="ADMIN" id="role_ADMIN" class="role-radio" onchange="showRbacConfig(this.value)">
+                        <input type="checkbox" name="roles" value="ADMIN" id="role_ADMIN" class="role-checkbox" onchange="handleRoleSelection(this)">
                         <span class="custom-radio"></span>
                         <div style="display: flex; flex-direction: column;">
                             <span class="radio-text">Quản trị viên Hệ thống (ADMIN)</span>
@@ -390,7 +397,23 @@
                     </label>
 
                     <label class="radio-option">
-                        <input type="radio" name="role" value="SHOP_MANAGER" id="role_SHOP_MANAGER" class="role-radio" onchange="showRbacConfig(this.value)">
+                        <input type="checkbox" name="roles" value="CUSTOMER_SUPPORT" id="role_CUSTOMER_SUPPORT" class="role-checkbox" onchange="handleRoleSelection(this)">
+                        <span class="custom-radio"></span>
+                        <div style="display: flex; flex-direction: column;">
+                            <span class="radio-text">Hỗ trợ Khách hàng (CUSTOMER_SUPPORT)</span>
+                        </div>
+                    </label>
+
+                    <label class="radio-option">
+                        <input type="checkbox" name="roles" value="ORDER_MANAGER" id="role_ORDER_MANAGER" class="role-checkbox" onchange="handleRoleSelection(this)">
+                        <span class="custom-radio"></span>
+                        <div style="display: flex; flex-direction: column;">
+                            <span class="radio-text">Quản lý Đơn hàng (ORDER_MANAGER)</span>
+                        </div>
+                    </label>
+
+                    <label class="radio-option">
+                        <input type="checkbox" name="roles" value="SHOP_MANAGER" id="role_SHOP_MANAGER" class="role-checkbox" onchange="handleRoleSelection(this)">
                         <span class="custom-radio"></span>
                         <div style="display: flex; flex-direction: column;">
                             <span class="radio-text">Quản lý Cửa hàng (SHOP_MANAGER)</span>
@@ -398,7 +421,7 @@
                     </label>
 
                     <label class="radio-option">
-                        <input type="radio" name="role" value="EMPLOYEE" id="role_EMPLOYEE" class="role-radio" onchange="showRbacConfig(this.value)">
+                        <input type="checkbox" name="roles" value="EMPLOYEE" id="role_EMPLOYEE" class="role-checkbox" onchange="handleRoleSelection(this)">
                         <span class="custom-radio"></span>
                         <div style="display: flex; flex-direction: column;">
                             <span class="radio-text">Nhân viên Kho (EMPLOYEE)</span>
@@ -406,7 +429,7 @@
                     </label>
 
                     <label class="radio-option">
-                        <input type="radio" name="role" value="USER" id="role_USER" class="role-radio" onchange="showRbacConfig(this.value)">
+                        <input type="checkbox" name="roles" value="USER" id="role_USER" class="role-checkbox" onchange="handleRoleSelection(this)">
                         <span class="custom-radio"></span>
                         <div style="display: flex; flex-direction: column;">
                             <span class="radio-text" style="color: var(--text-secondary);">Thành viên thông thường (USER)</span>
@@ -441,14 +464,6 @@
                     </label>
                 </div>
             </div>
-
-            <form class="rbac-box" th:action="@{/admin/permissions/add}" method="post" style="display: flex; align-items: center; gap: 12px;">
-                <div style="flex: 1; display: flex; gap: 10px;">
-                    <input type="text" name="name" class="rbac-input" placeholder="Mã Quyền (VD: EXPORT_EXCEL)" required>
-                    <input type="text" name="description" class="rbac-input" placeholder="Mô tả..." required>
-                </div>
-                <button type="submit" class="btn-create">+ Tạo Quyền Mới</button>
-            </form>
         </div>
     </div>
 </div>
@@ -495,7 +510,6 @@
 
 <!-- SCRIPTS HỖ TRỢ HIỂN THỊ UI -->
 <script th:inline="javascript">
-    // Ngăn chặn xung đột click bằng event.stopPropagation()
     function toggleDropdown(btn, event) {
         if(event) event.stopPropagation();
         document.querySelectorAll('.dropdown-menu').forEach(menu => {
@@ -511,32 +525,60 @@
         }
     });
 
-    // =======================================================================
-    // LOGIC MODAL PHÂN QUYỀN HỆ THỐNG
-    // =======================================================================
-    function openRoleModal(userId, username, currentRole) {
+    function openRoleModal(userId, username, currentRoleString) {
         document.querySelectorAll('.dropdown-menu').forEach(m => m.style.display = 'none');
         document.getElementById('roleModalUserId').value = userId;
         document.getElementById('roleModalTargetUser').innerText = username;
         document.getElementById('rbacSection').style.display = 'none';
 
-        if (!currentRole || currentRole === 'null' || currentRole.trim() === '') currentRole = 'USER';
+        // Bỏ tích tất cả các ô trước
+        document.querySelectorAll('.role-checkbox').forEach(cb => cb.checked = false);
 
-        const roleRadio = document.getElementById('role_' + currentRole);
-        if (roleRadio) {
-            roleRadio.checked = true;
-            showRbacConfig(currentRole);
-        } else {
-            document.getElementById('role_USER').checked = true;
-            showRbacConfig('USER');
+        if (!currentRoleString || currentRoleString === 'null' || currentRoleString.trim() === '') {
+            currentRoleString = 'USER';
         }
+
+        // Tách chuỗi vai trò (VD: "ORDER_MANAGER,CUSTOMER_SUPPORT") và tích lại các ô tương ứng
+        const roles = currentRoleString.split(',');
+        roles.forEach(r => {
+            const cb = document.getElementById('role_' + r.trim());
+            if (cb) cb.checked = true;
+        });
+
+        // Hiển thị cấu hình RBAC cho vai trò cuối cùng được tích (nếu là SHOP_MANAGER hoặc EMPLOYEE)
+        const lastRole = roles[roles.length - 1].trim();
+        showRbacConfig(lastRole);
 
         document.getElementById('roleModal').style.display = 'flex';
     }
+    function handleRoleSelection(clickedCheckbox) {
+        const allCheckboxes = document.querySelectorAll('.role-checkbox');
+        const val = clickedCheckbox.value;
 
-    function closeRoleModal() { document.getElementById('roleModal').style.display = 'none'; }
+        if (clickedCheckbox.checked) {
+            if (val === 'ADMIN' || val === 'USER') {
+                allCheckboxes.forEach(cb => {
+                    if (cb !== clickedCheckbox) cb.checked = false;
+                });
+            } else {
+                document.getElementById('role_ADMIN').checked = false;
+                document.getElementById('role_USER').checked = false;
+            }
+            showRbacConfig(val);
+        } else {
+            const anyChecked = Array.from(allCheckboxes).some(cb => cb.checked);
+            if (!anyChecked) {
+                document.getElementById('role_USER').checked = true;
+                showRbacConfig('USER');
+            } else {
+                const lastChecked = Array.from(allCheckboxes).filter(cb => cb.checked).pop();
+                showRbacConfig(lastChecked.value);
+            }
+        }
+    }
 
-    // Nạp dữ liệu từ Backend xuống Frontend qua Thymeleaf
+function closeRoleModal() { document.getElementById('roleModal').style.display = 'none'; }
+
     const currentMappings = [];
     /*[# th:each="map : ${allRolePermissions}"]*/
     currentMappings.push({
@@ -547,15 +589,14 @@
 
     let currentSelectedRole = '';
 
-    function showRbacConfig(roleValue) {
+  function showRbacConfig(roleValue) {
         currentSelectedRole = roleValue;
 
-        if (roleValue === 'ADMIN') {
+        if (roleValue === 'ADMIN' || roleValue === 'ORDER_MANAGER'|| roleValue === 'CUSTOMER_SUPPORT') {
             document.getElementById('rbacSection').style.display = 'none';
         } else {
             document.getElementById('rbacSection').style.display = 'block';
         }
-
         document.getElementById('rbacRoleNameDisplay').innerText = roleValue;
 
         const checkboxes = document.querySelectorAll('.perm-checkbox');
@@ -579,19 +620,16 @@
         const isGranted = checkboxElem.checked;
         const roleName = currentSelectedRole;
 
-        // Đổi màu viền ngay lập tức để tạo cảm giác mượt mà
         checkboxElem.parentElement.style.borderColor = isGranted ? '#d4af37' : 'rgba(255,255,255,0.15)';
 
-        // Lấy CSRF token (nếu Spring Security vẫn yêu cầu)
         const csrfToken = document.querySelector('meta[name="_csrf"]')?.getAttribute('content') || '';
         const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.getAttribute('content') || 'X-CSRF-TOKEN';
 
-        // Gọi API lưu quyền
         fetch('/admin/api/roles/toggle-permission', {
-            method: 'POST', // Đảm bảo gọi POST
+            method: 'POST',
             headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
-                [csrfHeader]: csrfToken // Truyền token nếu có
+                [csrfHeader]: csrfToken
             },
             body: new URLSearchParams({
                 roleName: roleName,
@@ -601,12 +639,10 @@
         })
         .then(response => {
             if (!response.ok) {
-                // Nếu lỗi, hoàn tác giao diện
                 alert("Lỗi lưu quyền! Mã lỗi HTTP: " + response.status + ". Vui lòng F5 tải lại trang và thử lại.");
                 checkboxElem.checked = !isGranted;
                 checkboxElem.parentElement.style.borderColor = !isGranted ? '#d4af37' : 'rgba(255,255,255,0.15)';
             } else {
-                // Cập nhật mảng local nếu thành công
                 if (isGranted) {
                     currentMappings.push({ roleName: roleName, permissionName: permName });
                 } else {
@@ -651,7 +687,6 @@
     }
 </script>
 
-<!-- ==================== RADAR BÁO CÓ TIN NHẮN MỚI CHO ADMIN ==================== -->
 <script th:inline="javascript">
     let lastCustomerMessageCount = localStorage.getItem('globalCustomerMsgCount') || 0;
 

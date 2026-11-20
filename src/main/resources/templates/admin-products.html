@@ -195,14 +195,23 @@
         <span>ADMIN</span>
     </div>
     <ul class="nav-links">
-        <li sec:authorize="hasPermission('USER', 'READ')"><a th:href="@{/admin/dashboard}">🛡 Quản lý Tài khoản</a></li>
-        <li sec:authorize="hasPermission('PRODUCT', 'READ')"><a th:href="@{/admin/products}" class="active">📦 Quản lý Sản phẩm</a></li>
-        <li sec:authorize="hasPermission('PRODUCT', 'READ')"><a th:href="@{/admin/sockets}">🔌 Giám sát Socket</a></li>
-        <li sec:authorize="hasPermission('PRODUCT', 'EDIT_STOCK')"><a th:href="@{/admin/orders}">🧾 Quản lý Đơn hàng</a></li>
-        <li><a th:href="@{/}">🏠 Quay lại Website</a></li>
+        <li sec:authorize="hasPermission('USER', 'READ')"><a th:href="@{/admin/dashboard}" class="active">🛡 Quản lý Tài khoản</a></li>
+        <li sec:authorize="hasPermission('PRODUCT', 'READ')"><a th:href="@{/admin/products}">📦 Quản lý Sản phẩm</a></li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'READ')">
+            <a th:href="@{/admin/orders}">🧾 Quản lý Đơn hàng</a>
+        </li>
+
+        <!-- THÊM ĐOẠN NÀY ĐỂ HIỂN THỊ MENU HỖ TRỢ KHÁCH HÀNG -->
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')">
+            <a th:href="@{/admin/chat}" class="nav-item">💬 Hỗ trợ Khách hàng</a>
+        </li>
+
+        <li><a th:href="@{/}" class="nav-item">🏠 Quay lại Website</a></li>
         <li style="margin-top: auto;">
             <form th:action="@{/logout}" method="post" style="margin: 0; padding: 0;">
-                <button type="submit" class="logout-btn">ĐĂNG XUẤT</button>
+                <button type="submit" class="logout-btn">
+                    ĐĂNG XUẤT
+                </button>
             </form>
         </li>
     </ul>

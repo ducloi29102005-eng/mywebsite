@@ -22,7 +22,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     private UserRepository userRepository;
 
     @Autowired
-    private RolePermissionRepository rolePermissionRepository; // Thêm Repository để lấy quyền
+    private RolePermissionRepository rolePermissionRepository;
 
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
@@ -33,22 +33,28 @@ public class CustomUserDetailsService implements UserDetailsService {
         List<GrantedAuthority> authorities = new ArrayList<>();
 
         // 2. Lấy role của User (mặc định là USER nếu null)
-        String roleName = user.getRole();
-        if (roleName == null || roleName.trim().isEmpty()) {
-            roleName = "USER";
+        String rawRoleString = user.getRole();
+        if (rawRoleString == null || rawRoleString.trim().isEmpty()) {
+            rawRoleString = "USER";
         }
 
-        // 3. Cấp Role cho Spring Security nhận diện (Thêm cả prefix ROLE_ để khớp với cấu hình SecurityConfig)
-        authorities.add(new SimpleGrantedAuthority("ROLE_" + roleName));
-        authorities.add(new SimpleGrantedAuthority(roleName));
+        // 3. Tách chuỗi theo dấu phẩy và nạp TẤT CẢ vai trò + quyền hạn chi tiết
+        String[] roleArray = rawRoleString.split(",");
+        for (String r : roleArray) {
+            String roleName = r.trim();
+            if (!roleName.isEmpty()) {
+                authorities.add(new SimpleGrantedAuthority("ROLE_" + roleName));
+                authorities.add(new SimpleGrantedAuthority(roleName));
 
-        // 4. Lấy chi tiết các quyền (Permissions) của Role này từ Database và nạp vào
-        List<RolePermission> permissions = rolePermissionRepository.findByRoleName(roleName);
-        for (RolePermission rp : permissions) {
-            authorities.add(new SimpleGrantedAuthority(rp.getPermissionName())); // Ví dụ: PRODUCT_READ, PRODUCT_WRITE
+                // Lấy chi tiết các quyền (Permissions) của từng Role này từ Database
+                List<RolePermission> permissions = rolePermissionRepository.findByRoleName(roleName);
+                for (RolePermission rp : permissions) {
+                    authorities.add(new SimpleGrantedAuthority(rp.getPermissionName()));
+                }
+            }
         }
 
-        // 5. Trả về đối tượng User của Spring Security với ĐẦY ĐỦ QUYỀN
+        // 4. ĐƯA LỆNH RETURN RA NGOÀI VÒNG LẶP ĐỂ NẠP ĐỦ TẤT CẢ VAI TRÒ
         return new org.springframework.security.core.userdetails.User(
                 user.getUsername(),
                 user.getPassword(),

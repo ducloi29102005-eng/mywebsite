@@ -75,8 +75,8 @@ public class ChatController {
 
     // ==================== GIAO DIỆN & API DÀNH CHO ADMIN ====================
 
-    @PreAuthorize("hasPermission('USER', 'READ')")
-    @GetMapping("/admin/chat")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')")
+    @GetMapping("/chat")
     public String adminChatPage(Model model) {
         List<ChatMessage> allMessages = chatRepository.findAll();
         Map<String, String> activeRooms = new LinkedHashMap<>();
@@ -93,14 +93,14 @@ public class ChatController {
         return "admin-chat";
     }
 
-    @PreAuthorize("hasPermission('USER', 'READ')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')")
     @GetMapping("/admin/api/chat/history/{roomId}")
     @ResponseBody
     public List<ChatMessage> getRoomHistory(@PathVariable String roomId) {
         return chatRepository.findByRoomIdOrderByTimestampAsc(roomId);
     }
 
-    @PreAuthorize("hasPermission('USER', 'WRITE')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')")
     @PostMapping("/admin/api/chat/reply")
     @ResponseBody
     public ResponseEntity<?> replyCustomer(@RequestParam String roomId,
@@ -126,7 +126,7 @@ public class ChatController {
 
     // ==================== TÍNH NĂNG BÁO THÔNG BÁO (REAL-TIME) ====================
 
-    @PreAuthorize("hasPermission('USER', 'READ')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')")
     @GetMapping("/admin/api/chat/rooms-data")
     @ResponseBody
     public Map<String, String> getActiveRoomsData() {
@@ -143,7 +143,7 @@ public class ChatController {
         return activeRooms;
     }
 
-    @PreAuthorize("hasPermission('USER', 'READ')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')")
     @GetMapping("/admin/api/chat/check-new")
     @ResponseBody
     public long checkNewMessages() {

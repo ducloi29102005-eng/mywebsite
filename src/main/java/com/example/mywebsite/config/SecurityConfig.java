@@ -37,7 +37,7 @@ public class SecurityConfig {
                         // Thay vào đó: Chỉ cần là Admin, Quản lý hoặc Nhân viên thì được qua cổng.
                         // Quyền xem chi tiết (READ, WRITE, DELETE) sẽ do @PreAuthorize trong Controller quyết định!
                         .requestMatchers("/admin/**")
-                        .hasAnyAuthority("ADMIN", "ROLE_ADMIN", "SHOP_MANAGER", "ROLE_SHOP_MANAGER", "EMPLOYEE", "ROLE_EMPLOYEE")
+                        .hasAnyAuthority("ADMIN", "ROLE_ADMIN", "SHOP_MANAGER", "ROLE_SHOP_MANAGER", "EMPLOYEE", "ROLE_EMPLOYEE" , "ORDER_MANAGER", "ROLE_ORDER_MANAGER", "CUSTOMER_SUPPORT", "ROLE_CUSTOMER_SUPPORT")
 
                         // 3. Các trang yêu cầu đăng nhập của người dùng thông thường
                         .requestMatchers("/profile/**", "/link-google-start").authenticated()
@@ -50,7 +50,6 @@ public class SecurityConfig {
                 .formLogin(form -> form
                         .loginPage("/login")
                         .successHandler(successHandler)
-                        .defaultSuccessUrl("/admin", true) // Bắt buộc chuyển hướng về trang /admin
                         .permitAll()
                 )
                 .oauth2Login(oauth2 -> oauth2

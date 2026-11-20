@@ -8,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import jakarta.annotation.PostConstruct; // Nếu báo đỏ, đổi chữ jakarta thành javax
 
 import java.security.Principal;
 import java.util.List;
@@ -20,9 +21,23 @@ public class AdminController {
     @Autowired
     private AdminService adminService;
 
+    // Hàm này sẽ tự động chạy 1 lần duy nhất mỗi khi bật Server
+    @PostConstruct
+    public void initDefaultPermissions() {
+        try {
+            // Tự động tạo quyền nếu DB chưa có
+            adminService.createNewPermission("ORDER_READ", "Xem danh sách Đơn hàng");
+            adminService.createNewPermission("ORDER_WRITE", "Xử lý & Cập nhật Đơn hàng");
+
+            // Bạn có thể thêm các quyền mặc định khác ở đây (VD: PRODUCT_READ, USER_READ...)
+        } catch (Exception e) {
+            // Nếu quyền đã tồn tại trong Database, hệ thống sẽ bỏ qua và không báo lỗi
+        }
+    }
+
     // ==================== CÁC CHỨC NĂNG QUẢN LÝ TÀI KHOẢN ====================
 
-    @PreAuthorize("hasPermission('USER', 'READ')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'READ')")
     @GetMapping("/dashboard")
     public String dashboard(Principal principal, Model model) {
         model.addAttribute("users", adminService.getAllUsers());
@@ -45,45 +60,60 @@ public class AdminController {
 
         if (currentUser != null) {
             String role = currentUser.getRole();
-            if ("SHOP_MANAGER".equals(role) || "EMPLOYEE".equals(role)) {
+            if (role != null && role.contains("ADMIN")) {
+                return "redirect:/admin/dashboard";
+            }
+            if (role != null && (role.contains("SHOP_MANAGER") || role.contains("EMPLOYEE") || role.contains("ORDER_MANAGER") || role.contains("CUSTOMER_SUPPORT"))) {
 
-                // Lấy danh sách quyền thực tế của người dùng từ Spring Security
                 org.springframework.security.core.Authentication auth = (org.springframework.security.core.Authentication) principal;
 
-                boolean canReadProduct = auth.getAuthorities().stream()
-                        .anyMatch(a -> a.getAuthority().equals("PRODUCT_READ"));
-                boolean canReadUser = auth.getAuthorities().stream()
-                        .anyMatch(a -> a.getAuthority().equals("USER_READ"));
+                boolean isCustomerSupport = role.contains("CUSTOMER_SUPPORT");
+                boolean canReadOrder = role.contains("ORDER_MANAGER") || auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ORDER_READ"));
+                boolean canReadProduct = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("PRODUCT_READ"));
+                boolean canReadUser = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("USER_READ"));
 
-                // Chuyển hướng dựa trên quyền đang có
-                if (canReadProduct) {
+                if (isCustomerSupport) {
+                    return "redirect:/admin/chat";
+                } else if (canReadOrder) {
+                    return "redirect:/admin/orders";
+                } else if (canReadProduct) {
                     return "redirect:/admin/products";
                 } else if (canReadUser) {
                     return "redirect:/admin/dashboard";
                 } else {
-                    // Nếu không có cả quyền xem Sản phẩm và Tài khoản
-                    return "redirect:/admin/orders";
+                    return "redirect:/";
                 }
             }
         }
         return "redirect:/admin/dashboard";
     }
 
-    @PreAuthorize("hasPermission('USER', 'WRITE')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'WRITE')")
     @PostMapping("/users/update-role")
-    public String updateRole(@RequestParam String userId, @RequestParam String role) {
-        adminService.updateUserRole(userId, role);
+    public String updateRole(@RequestParam String userId,
+                             @RequestParam(value = "roles", required = false) List<String> roles) {
+        String combinedRoles = "USER";
+        if (roles != null && !roles.isEmpty()) {
+            // Nếu lỡ gửi lên có chứa ADMIN hoặc USER thì chỉ giữ lại duy nhất vai trò đó
+            if (roles.contains("ADMIN")) {
+                combinedRoles = "ADMIN";
+            } else if (roles.contains("USER")) {
+                combinedRoles = "USER";
+            } else {
+                combinedRoles = String.join(",", roles); // VD: "ORDER_MANAGER,CUSTOMER_SUPPORT"
+            }
+        }
+        adminService.updateUserRole(userId, combinedRoles);
         return "redirect:/admin/dashboard";
     }
-
-    @PreAuthorize("hasPermission('USER', 'DELETE')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'DELETE')")
     @PostMapping("/users/toggle-ban")
     public String toggleBan(@RequestParam String userId, @RequestParam(required = false) String reason) {
         adminService.toggleUserBan(userId, reason);
         return "redirect:/admin/dashboard";
     }
 
-    @PreAuthorize("hasPermission('USER', 'DELETE')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'DELETE')")
     @PostMapping("/users/delete")
     public String deleteUser(@RequestParam String userId) {
         adminService.deleteUser(userId);
@@ -92,7 +122,7 @@ public class AdminController {
 
     // ==================== CÁC CHỨC NĂNG QUẢN LÝ SẢN PHẨM ====================
 
-    @PreAuthorize("hasPermission('PRODUCT', 'READ')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('PRODUCT', 'READ')")
     @GetMapping("/products")
     public String manageProducts(Principal principal, Model model) {
         String currentUserId = adminService.getUserIdFromPrincipal(principal);
@@ -112,7 +142,7 @@ public class AdminController {
         return "admin-products";
     }
 
-    @PreAuthorize("hasPermission('PRODUCT', 'WRITE') or hasPermission('PRODUCT', 'EDIT_STOCK')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('PRODUCT', 'WRITE') or hasPermission('PRODUCT', 'EDIT_STOCK')")
     @PostMapping("/products/save")
     public String saveProduct(@ModelAttribute("newProduct") Product product,
                               @RequestParam(value = "sizeType", defaultValue = "FREESIZE") String sizeType,
@@ -130,7 +160,7 @@ public class AdminController {
         return "redirect:/admin/products?success=saved";
     }
 
-    @PreAuthorize("hasPermission('PRODUCT', 'DELETE')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('PRODUCT', 'DELETE')")
     @PostMapping("/products/delete/{id}")
     public String deleteProduct(@PathVariable("id") String id) {
         adminService.deleteProduct(id);
@@ -139,28 +169,28 @@ public class AdminController {
 
     // ==================== CÁC CHỨC NĂNG QUẢN LÝ QUYỀN ====================
 
-    @PreAuthorize("hasPermission('USER', 'WRITE')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'WRITE')")
     @PostMapping("/permissions/add")
     public String addNewPermission(@RequestParam String name, @RequestParam String description) {
         adminService.createNewPermission(name, description);
         return "redirect:/admin/dashboard?success=permission_created";
     }
 
-    @PreAuthorize("hasPermission('USER', 'WRITE')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'WRITE')")
     @PostMapping("/roles/assign-permission")
     public String assignPermissionToRole(@RequestParam String roleName, @RequestParam String permissionName) {
         adminService.toggleRolePermission(roleName, permissionName, true);
         return "redirect:/admin/dashboard?success=permission_assigned";
     }
 
-    @PreAuthorize("hasPermission('USER', 'WRITE')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'WRITE')")
     @PostMapping("/roles/remove-permission")
     public String removePermissionFromRole(@RequestParam String roleName, @RequestParam String permissionName) {
         adminService.removePermissionFromRole(roleName, permissionName);
         return "redirect:/admin/dashboard?success=permission_removed";
     }
 
-    @PreAuthorize("hasPermission('USER', 'WRITE')") // Hoặc quyền tương ứng cho phép sửa Role
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'WRITE')")
     @PostMapping("/api/roles/toggle-permission")
     @ResponseBody
     public String togglePermission(@RequestParam String roleName,
@@ -182,9 +212,10 @@ public class AdminController {
     public List getActiveSockets() {
         return com.example.mywebsite.config.WebSocketEventListener.getAllActiveSessions();
     }
+
     // ==================== CÁC CHỨC NĂNG QUẢN LÝ ĐƠN HÀNG ====================
 
-    @PreAuthorize("hasPermission('PRODUCT', 'READ') or hasPermission('PRODUCT', 'EDIT_STOCK')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'READ')")
     @GetMapping("/orders")
     public String manageOrders(Principal principal, Model model) {
         String currentUserId = adminService.getUserIdFromPrincipal(principal);
@@ -199,12 +230,27 @@ public class AdminController {
         return "admin-orders"; // Trỏ tới file src/main/resources/templates/admin-orders.html
     }
 
-    @PreAuthorize("hasPermission('PRODUCT', 'WRITE') or hasPermission('PRODUCT', 'EDIT_STOCK')")
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'WRITE')")
     @PostMapping("/orders/update-status")
     public String updateOrderStatus(@RequestParam("orderId") String orderId,
                                     @RequestParam("status") String status) {
         adminService.updateOrderStatus(orderId, status);
         return "redirect:/admin/orders?success=status_updated";
+    }
+    // ==================== CÁC CHỨC NĂNG HỖ TRỢ KHÁCH HÀNG (CHAT) ====================
+
+    @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')")
+    @GetMapping("/chat")
+    public String adminChatPage(Principal principal, Model model) {
+        // 1. Lấy thông tin người dùng đang đăng nhập
+        String currentUserId = adminService.getUserIdFromPrincipal(principal);
+        User currentUser = adminService.getCurrentUser(currentUserId);
+        if (currentUser != null) {
+            model.addAttribute("currentUser", currentUser);
+        }
+
+        // 2. Trả về giao diện chat (Bạn phải đảm bảo đã có file admin-chat.html trong thư mục templates)
+        return "admin-chat";
     }
 
 }

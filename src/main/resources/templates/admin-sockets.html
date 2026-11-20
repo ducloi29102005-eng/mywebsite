@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -185,11 +187,18 @@
         <span>ADMIN</span>
     </div>
     <ul class="nav-links">
-        <li><a th:href="@{/admin/dashboard}">🛡 Quản lý Tài khoản</a></li>
-        <li><a th:href="@{/admin/products}">📦 Quản lý Sản phẩm</a></li>
-        <li><a th:href="@{/admin/chat}">💬 Hỗ trợ Khách hàng</a></li>
-        <li><a th:href="@{/admin/sockets}" class="active">🔌 Giám sát Socket</a></li>
-        <li><a th:href="@{/}">🏠 Quay lại Website</a></li>
+        <li sec:authorize="hasPermission('USER', 'READ')"><a th:href="@{/admin/dashboard}" class="active">🛡 Quản lý Tài khoản</a></li>
+        <li sec:authorize="hasPermission('PRODUCT', 'READ')"><a th:href="@{/admin/products}">📦 Quản lý Sản phẩm</a></li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'READ')">
+            <a th:href="@{/admin/orders}">🧾 Quản lý Đơn hàng</a>
+        </li>
+
+        <!-- THÊM ĐOẠN NÀY ĐỂ HIỂN THỊ MENU HỖ TRỢ KHÁCH HÀNG -->
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('SUPPORT_MANAGER') or hasAuthority('ROLE_SUPPORT_MANAGER')">
+            <a th:href="@{/admin/chat}" class="nav-item">💬 Hỗ trợ Khách hàng</a>
+        </li>
+
+        <li><a th:href="@{/}" class="nav-item">🏠 Quay lại Website</a></li>
         <li style="margin-top: auto;">
             <form th:action="@{/logout}" method="post" style="margin: 0; padding: 0;">
                 <button type="submit" class="logout-btn">

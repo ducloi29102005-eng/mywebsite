@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.CacheEvict;
 
 import java.security.Principal;
 import java.util.ArrayList;
@@ -113,7 +114,7 @@ public class AdminService {
                 .filter(p -> "apparel".equalsIgnoreCase(p.getCategory()))
                 .count();
     }
-
+    @CacheEvict(value = {"products", "product_detail"}, allEntries = true)
     public void saveOrUpdateProduct(Product product, String sizeType, String customSizes, User currentUser) {
         String role = (currentUser != null) ? currentUser.getRole() : "USER";
 
@@ -147,7 +148,7 @@ public class AdminService {
 
         productRepository.save(product);
     }
-
+    @CacheEvict(value = {"products", "product_detail"}, allEntries = true)
     public void deleteProduct(String id) {
         productRepository.deleteById(id);
     }

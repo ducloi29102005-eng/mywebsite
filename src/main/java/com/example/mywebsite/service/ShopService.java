@@ -11,6 +11,8 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Service;
 import org.springframework.ui.Model;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 
 import java.security.Principal;
 import java.time.LocalDateTime;
@@ -59,8 +61,14 @@ public class ShopService {
         }
     }
 
-    // 3. Lấy danh sách sản phẩm phân trang & sắp xếp
+    // 3. Lấy danh sách sản phẩm phân trang & sắp xếp (Lưu vào Redis)
+    @Cacheable(
+            value = "products",
+            key = "'page_' + #page + '_size_' + #size + '_sort_' + #sort + '_cat_' + (#category != null ? #category : 'all')"
+    )
     public Page<Product> getProductsPage(int page, int size, String sort, String category) {
+        System.out.println(">>> Đang truy vấn danh sách sản phẩm từ MongoDB...");
+
         Sort mongoSort = Sort.by(Sort.Direction.DESC, "id");
         if ("priceAsc".equals(sort)) {
             mongoSort = Sort.by(Sort.Direction.ASC, "price");
@@ -71,15 +79,19 @@ public class ShopService {
         int currentPage = Math.max(page, 1);
         Pageable pageable = PageRequest.of(currentPage - 1, size, mongoSort);
 
+        Page<Product> resultPage;
         if (category == null || "all".equalsIgnoreCase(category)) {
-            return productRepository.findAll(pageable);
+            resultPage = productRepository.findAll(pageable);
         } else {
-            return productRepository.findByCategory(category, pageable);
+            resultPage = productRepository.findByCategory(category, pageable);
         }
+        return new RestPage<>(resultPage);
     }
 
-    // 4. Lấy chi tiết 1 sản phẩm
+    // 4. Lấy chi tiết 1 sản phẩm (Lưu vào Redis, bỏ qua nếu không tìm thấy)
+    @Cacheable(value = "product_detail", key = "#id", unless = "#result == null")
     public Product getProductById(String id) {
+        System.out.println(">>> Đang truy vấn chi tiết sản phẩm từ MongoDB: " + id);
         return productRepository.findById(id).orElse(null);
     }
 
@@ -166,6 +178,7 @@ public class ShopService {
     }
 
     // 12. Tạo dữ liệu test sản phẩm
+    @CacheEvict(value = {"products", "product_detail"}, allEntries = true)
     public void generateTestProducts(int countToAdd) {
         for (int i = 1; i <= countToAdd; i++) {
             long count = productRepository.count() + 1;

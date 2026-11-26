@@ -404,7 +404,7 @@
                     </th:block>
 
                     <!-- DÀNH CHO NHÂN VIÊN/QUẢN TRỊ -->
-                    <li th:if="${currentUser.role == 'ADMIN' or currentUser.role == 'SHOP_MANAGER' or currentUser.role == 'EMPLOYEE'}">
+                    <li th:if="${currentUser.role != null and !#strings.isEmpty(currentUser.role) and currentUser.role != 'USER'}">
                         <a th:href="@{/admin}" style="color: #ff7b33; font-weight: 700; background: rgba(255,90,0,0.1);">🛡️ Trang Quản Trị</a>
                     </li>
 

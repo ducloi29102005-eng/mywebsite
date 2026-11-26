@@ -1,6 +1,7 @@
 package com.example.mywebsite.config;
 
 import com.example.mywebsite.model.User;
+import com.example.mywebsite.repository.RolePermissionRepository;
 import com.example.mywebsite.repository.UserDataRepository;
 import com.example.mywebsite.repository.UserRepository;
 import jakarta.servlet.ServletException;
@@ -10,6 +11,7 @@ import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -18,15 +20,13 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.stereotype.Component;
-import org.springframework.security.core.GrantedAuthority; // BỔ SUNG THƯ VIỆN NÀY
 
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
-import java.util.Arrays;
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Optional;
 
 @Component
@@ -37,6 +37,9 @@ public class CustomAuthenticationSuccessHandler extends SavedRequestAwareAuthent
 
     @Autowired
     private UserDataRepository userDataRepository;
+
+    @Autowired
+    private RolePermissionRepository rolePermissionRepository;
 
     @Override
     public void onAuthenticationSuccess(HttpServletRequest request, HttpServletResponse response,
@@ -60,10 +63,26 @@ public class CustomAuthenticationSuccessHandler extends SavedRequestAwareAuthent
             // 2. GIỮ NGUYÊN PHIÊN ĐĂNG NHẬP GỐC: Ép Spring Security giữ nick hiện tại, không đổi sang nick Google
             if (originalUser != null) {
                 String role = originalUser.getRole() != null ? originalUser.getRole() : "USER";
+                List<GrantedAuthority> originalAuthorities = new ArrayList<>();
+                for (String r : role.split(",")) {
+                    String cleanRole = r.trim();
+                    if (!cleanRole.isEmpty()) {
+                        originalAuthorities.add(new SimpleGrantedAuthority("ROLE_" + cleanRole));
+                        originalAuthorities.add(new SimpleGrantedAuthority(cleanRole));
+
+                        rolePermissionRepository.findByRoleName(cleanRole).forEach(rp ->
+                                originalAuthorities.add(new SimpleGrantedAuthority(rp.getPermissionName()))
+                        );
+                    }
+                }
+                if (originalAuthorities.isEmpty()) {
+                    originalAuthorities.add(new SimpleGrantedAuthority("ROLE_USER"));
+                }
+
                 UsernamePasswordAuthenticationToken resetAuth = new UsernamePasswordAuthenticationToken(
                         originalUser.getUsername(),
                         null,
-                        Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + role))
+                        originalAuthorities
                 );
 
                 SecurityContext context = SecurityContextHolder.createEmptyContext();
@@ -115,27 +134,41 @@ public class CustomAuthenticationSuccessHandler extends SavedRequestAwareAuthent
                 return;
             }
 
-            // --- [ĐIỂM SỬA LỖI QUAN TRỌNG NHẤT] ---
-            // ĐỒNG BỘ QUYỀN TỪ MONGODB VÀO SPRING SECURITY
-            String dbRole = currentUser.getRole() != null ? currentUser.getRole() : "USER";
-            GrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + dbRole);
+            // ĐỒNG BỘ ĐẦY ĐỦ QUYỀN (TÁCH DẤU PHẨY + PERMISSION TỪ DB) VÀO SPRING SECURITY
+            String rawRoleString = currentUser.getRole();
+            if (rawRoleString == null || rawRoleString.trim().isEmpty()) {
+                rawRoleString = "USER";
+            }
+
+            List<GrantedAuthority> authorities = new ArrayList<>();
+            for (String r : rawRoleString.split(",")) {
+                String roleName = r.trim();
+                if (!roleName.isEmpty()) {
+                    authorities.add(new SimpleGrantedAuthority("ROLE_" + roleName));
+                    authorities.add(new SimpleGrantedAuthority(roleName));
+
+                    rolePermissionRepository.findByRoleName(roleName).forEach(rp ->
+                            authorities.add(new SimpleGrantedAuthority(rp.getPermissionName()))
+                    );
+                }
+            }
 
             Authentication newAuth;
             if (authentication instanceof OAuth2AuthenticationToken) {
                 newAuth = new OAuth2AuthenticationToken(
                         ((OAuth2AuthenticationToken) authentication).getPrincipal(),
-                        Collections.singletonList(authority),
+                        authorities,
                         ((OAuth2AuthenticationToken) authentication).getAuthorizedClientRegistrationId()
                 );
             } else {
                 newAuth = new UsernamePasswordAuthenticationToken(
                         authentication.getPrincipal(),
                         authentication.getCredentials(),
-                        Collections.singletonList(authority)
+                        authorities
                 );
             }
 
-            // Xóa phiên cũ, nạp phiên mới mang theo Role chuẩn từ DB
+            // Xóa phiên cũ, nạp phiên mới mang theo đầy đủ Role & Permission chuẩn từ DB
             SecurityContext context = SecurityContextHolder.createEmptyContext();
             context.setAuthentication(newAuth);
             SecurityContextHolder.setContext(context);
@@ -143,14 +176,13 @@ public class CustomAuthenticationSuccessHandler extends SavedRequestAwareAuthent
 
             // Cập nhật lại biến authentication để code chuyển hướng bên dưới đọc đúng
             authentication = newAuth;
-            // --------------------------------------
 
         } else {
             response.sendRedirect("/login?error");
             return;
         }
 
-        // CHUYỂN HƯỚNG THEO ROLE (Sẽ hoạt động chính xác 100%)
+        // CHUYỂN HƯỚNG THEO ROLE
         String redirectUrl = "/";
 
         for (GrantedAuthority auth : authentication.getAuthorities()) {
@@ -162,11 +194,18 @@ public class CustomAuthenticationSuccessHandler extends SavedRequestAwareAuthent
                     role.equals("EMPLOYEE") || role.equals("ROLE_EMPLOYEE")) {
                 redirectUrl = "/admin/products";
                 break;
+            } else if (role.equals("ORDER_MANAGER") || role.equals("ROLE_ORDER_MANAGER")) {
+                redirectUrl = "/admin/orders";
+                break;
+            } else if (role.equals("CUSTOMER_SUPPORT") || role.equals("ROLE_CUSTOMER_SUPPORT")) {
+                redirectUrl = "/admin/chat";
+                break;
             }
         }
 
         response.sendRedirect(redirectUrl);
     }
+
     /**
      * HÀM BỔ SUNG: Cấp phát danh sách các quyền (Permissions) dựa vào Role của hệ thống
      */

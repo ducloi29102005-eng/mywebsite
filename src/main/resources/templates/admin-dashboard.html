@@ -257,6 +257,9 @@
         <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'READ')">
             <a th:href="@{/admin/orders}">🧾 Quản lý Đơn hàng</a>
         </li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('TOPUP_MANAGER') or hasAuthority('ROLE_TOPUP_MANAGER')">
+            <a th:href="@{/admin/topups}">💳 Quản lý Nạp Xu</a>
+        </li>
 
         <!-- THÊM ĐOẠN NÀY ĐỂ HIỂN THỊ MENU HỖ TRỢ KHÁCH HÀNG -->
         <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')">
@@ -326,6 +329,8 @@
                     <span th:if="${u.role != null and #strings.contains(u.role, 'EMPLOYEE')}" class="badge-role badge-employee">EMPLOYEE</span>
                     <span th:if="${u.role != null and #strings.contains(u.role, 'ORDER_MANAGER')}" class="badge-role" style="background: rgba(168, 85, 247, 0.15); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3);">ORDER MGR</span>
                     <span th:if="${u.role != null and #strings.contains(u.role, 'CUSTOMER_SUPPORT')}" class="badge-role" style="background: rgba(16, 185, 129, 0.15); color: #10b981; border: 1px solid rgba(16, 185, 129, 0.3);">SUPPORT MGR</span>
+                    <span th:if="${u.role != null and #strings.contains(u.role, 'TOPUP_MANAGER')}" class="badge-role"
+                          style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3);">TOPUP MGR</span>
                     <span th:if="${u.role == 'USER' or u.role == null or u.role == ''}" class="badge-role badge-user">USER</span>
                 </td>
                 <td>
@@ -409,6 +414,13 @@
                         <span class="custom-radio"></span>
                         <div style="display: flex; flex-direction: column;">
                             <span class="radio-text">Quản lý Đơn hàng (ORDER_MANAGER)</span>
+                        </div>
+                    </label>
+                    <label class="radio-option">
+                        <input type="checkbox" name="roles" value="TOPUP_MANAGER" id="role_TOPUP_MANAGER" class="role-checkbox" onchange="handleRoleSelection(this)">
+                        <span class="custom-radio"></span>
+                        <div style="display: flex; flex-direction: column;">
+                            <span class="radio-text">Quản lý Nạp Xu (TOPUP_MANAGER)</span>
                         </div>
                     </label>
 
@@ -592,7 +604,7 @@ function closeRoleModal() { document.getElementById('roleModal').style.display =
   function showRbacConfig(roleValue) {
         currentSelectedRole = roleValue;
 
-        if (roleValue === 'ADMIN' || roleValue === 'ORDER_MANAGER'|| roleValue === 'CUSTOMER_SUPPORT') {
+        if (roleValue === 'ADMIN' || roleValue === 'ORDER_MANAGER'|| roleValue === 'CUSTOMER_SUPPORT'|| roleValue === 'TOPUP_MANAGER') {
             document.getElementById('rbacSection').style.display = 'none';
         } else {
             document.getElementById('rbacSection').style.display = 'block';

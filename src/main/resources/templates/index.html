@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org" lang="vi">
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="vi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -764,10 +766,11 @@
                         <li><a th:href="@{/profile/games}">🎮 Trò chơi đã liên kết</a></li>
                         <li><a th:href="@{/profile/security}">⚙️ Cài đặt tài khoản</a></li>
                         <li><a th:href="@{/orders}">📦 Lịch sử đơn hàng</a></li>
+                        <li><a th:href="@{/wallet}" sec:authorize="isAuthenticated()">💳 Nạp Xu</a></li>
                     </th:block>
 
-                    <li th:if="${currentUser.role == 'ADMIN'}">
-                        <a th:href="@{/admin/dashboard}" style="color: #ff7b33; font-weight: 700; background: rgba(255, 90, 0, 0.12);">
+                    <li th:if="${currentUser.role != null and !#strings.isEmpty(currentUser.role) and currentUser.role != 'USER'}">
+                        <a th:href="@{/admin}" style="color: #ff7b33; font-weight: 700; background: rgba(255, 90, 0, 0.12);">
                             🛡️ Trang Quản Trị
                         </a>
                     </li>

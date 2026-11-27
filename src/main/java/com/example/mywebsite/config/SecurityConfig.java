@@ -37,10 +37,10 @@ public class SecurityConfig {
                         // Thay vào đó: Chỉ cần là Admin, Quản lý hoặc Nhân viên thì được qua cổng.
                         // Quyền xem chi tiết (READ, WRITE, DELETE) sẽ do @PreAuthorize trong Controller quyết định!
                         .requestMatchers("/admin/**")
-                        .hasAnyAuthority("ADMIN", "ROLE_ADMIN", "SHOP_MANAGER", "ROLE_SHOP_MANAGER", "EMPLOYEE", "ROLE_EMPLOYEE" , "ORDER_MANAGER", "ROLE_ORDER_MANAGER", "CUSTOMER_SUPPORT", "ROLE_CUSTOMER_SUPPORT")
+                        .hasAnyAuthority("ADMIN", "ROLE_ADMIN", "SHOP_MANAGER", "ROLE_SHOP_MANAGER", "EMPLOYEE", "ROLE_EMPLOYEE" , "ORDER_MANAGER", "ROLE_ORDER_MANAGER", "CUSTOMER_SUPPORT", "ROLE_CUSTOMER_SUPPORT", "TOPUP_MANAGER", "ROLE_TOPUP_MANAGER")
 
                         // 3. Các trang yêu cầu đăng nhập của người dùng thông thường
-                        .requestMatchers("/profile/**", "/link-google-start").authenticated()
+                        .requestMatchers("/profile/**", "/link-google-start", "/wallet/**").authenticated()
 
                         .anyRequest().authenticated()
                 )

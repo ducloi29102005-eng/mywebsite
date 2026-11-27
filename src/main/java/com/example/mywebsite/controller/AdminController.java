@@ -63,16 +63,21 @@ public class AdminController {
             if (role != null && role.contains("ADMIN")) {
                 return "redirect:/admin/dashboard";
             }
-            if (role != null && (role.contains("SHOP_MANAGER") || role.contains("EMPLOYEE") || role.contains("ORDER_MANAGER") || role.contains("CUSTOMER_SUPPORT"))) {
+            if (role != null && (role.contains("SHOP_MANAGER") || role.contains("EMPLOYEE")
+                    || role.contains("ORDER_MANAGER") || role.contains("CUSTOMER_SUPPORT")
+                    || role.contains("TOPUP_MANAGER"))) {
 
                 org.springframework.security.core.Authentication auth = (org.springframework.security.core.Authentication) principal;
 
+                boolean isTopupManager = role.contains("TOPUP_MANAGER");
                 boolean isCustomerSupport = role.contains("CUSTOMER_SUPPORT");
                 boolean canReadOrder = role.contains("ORDER_MANAGER") || auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ORDER_READ"));
                 boolean canReadProduct = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("PRODUCT_READ"));
                 boolean canReadUser = auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("USER_READ"));
 
-                if (isCustomerSupport) {
+                if (isTopupManager) {
+                    return "redirect:/admin/topups";
+                } else if (isCustomerSupport) {
                     return "redirect:/admin/chat";
                 } else if (canReadOrder) {
                     return "redirect:/admin/orders";
@@ -87,7 +92,6 @@ public class AdminController {
         }
         return "redirect:/admin/dashboard";
     }
-
     @PreAuthorize("hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'WRITE')")
     @PostMapping("/users/update-role")
     public String updateRole(@RequestParam String userId,

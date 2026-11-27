@@ -59,12 +59,25 @@
             padding-bottom: 15px; border-bottom: 1px solid var(--border-light);
         }
 
+        .alert-error {
+            padding: 14px 18px; border-radius: 12px; margin-bottom: 24px;
+            background: rgba(239, 68, 68, 0.12); border: 1px solid rgba(239, 68, 68, 0.4);
+            color: #fca5a5; font-size: 14px; font-weight: 600;
+            display: flex; justify-content: space-between; align-items: center; gap: 12px;
+        }
+        .alert-error a {
+            color: #fff; background: var(--primary); padding: 6px 12px;
+            border-radius: 8px; text-decoration: none; font-size: 12.5px; white-space: nowrap;
+        }
+
         .form-group { margin-bottom: 24px; }
-        .form-group label {
+        .form-group > label {
             display: block; margin-bottom: 10px; font-size: 14px;
             font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px;
         }
-        .form-group input, .form-group select {
+        .form-group input[type="text"],
+        .form-group input[type="tel"],
+        .form-group select {
             width: 100%; padding: 16px; background: rgba(255,255,255,0.03);
             border: 1px solid var(--border-light); border-radius: 10px;
             color: #fff; font-family: inherit; font-size: 16px; transition: 0.3s;
@@ -73,6 +86,31 @@
             outline: none; border-color: var(--primary); background: rgba(255, 90, 0, 0.05);
             box-shadow: 0 0 15px var(--primary-glow);
         }
+
+        /* Phương thức thanh toán */
+        .payment-options { display: flex; flex-direction: column; gap: 12px; }
+        .payment-card {
+            display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            padding: 16px 18px; background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-light); border-radius: 12px;
+            cursor: pointer; transition: 0.25s;
+        }
+        .payment-card:hover { background: rgba(255,255,255,0.05); }
+        .payment-card-left { display: flex; align-items: center; gap: 14px; }
+        .payment-card input[type="radio"] {
+            width: 18px; height: 18px; accent-color: var(--primary); cursor: pointer;
+        }
+        .payment-card-title { font-size: 15px; font-weight: 700; color: #fff; }
+        .payment-card-desc { font-size: 12.5px; color: var(--text-secondary); margin-top: 3px; }
+        .payment-card.coin-option {
+            background: rgba(255, 90, 0, 0.05);
+            border-color: rgba(255, 90, 0, 0.45);
+        }
+        .btn-topup-inline {
+            font-size: 12px; font-weight: 700; color: #fff; background: var(--primary);
+            padding: 7px 12px; border-radius: 8px; text-decoration: none; white-space: nowrap;
+        }
+        .btn-topup-inline:hover { background: var(--primary-hover); }
 
         /* Tóm tắt đơn hàng bên phải */
         .summary-section {
@@ -93,10 +131,15 @@
 
         .total-row {
             display: flex; justify-content: space-between; align-items: center;
-            margin-top: 30px; margin-bottom: 30px;
+            margin-top: 30px; margin-bottom: 10px;
         }
         .total-row span { font-size: 16px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; }
         .total-row strong { font-size: 32px; font-weight: 900; color: var(--primary); text-shadow: 0 0 20px var(--primary-glow); }
+
+        .coin-equiv {
+            text-align: right; font-size: 13.5px; color: var(--text-secondary); margin-bottom: 24px;
+        }
+        .coin-equiv strong { color: #facc15; }
 
         .btn-submit {
             width: 100%; background: linear-gradient(135deg, var(--primary), #ff7a00);
@@ -128,6 +171,12 @@
     <section class="form-section">
         <h2 class="form-title">THÔNG TIN GIAO HÀNG</h2>
 
+        <!-- Thông báo lỗi nếu không đủ Xu -->
+        <div th:if="${errorMsg}" class="alert-error">
+            <span th:text="${errorMsg}">Không đủ xu!</span>
+            <a th:href="@{/wallet}">Nạp Xu ngay →</a>
+        </div>
+
         <form th:action="@{/checkout}" method="post">
             <div class="form-group">
                 <label>Họ và Tên Người Nhận</label>
@@ -146,10 +195,46 @@
 
             <div class="form-group">
                 <label>Phương Thức Thanh Toán</label>
-                <select name="paymentMethod" required>
-                    <option value="COD">Thanh toán khi nhận hàng (COD)</option>
-                    <option value="BANK_TRANSFER">Chuyển khoản ngân hàng</option>
-                </select>
+                <div class="payment-options">
+                    <!-- 1. COD -->
+                    <label class="payment-card">
+                        <div class="payment-card-left">
+                            <input type="radio" name="paymentMethod" value="COD" checked>
+                            <div>
+                                <div class="payment-card-title">💵 Thanh toán khi nhận hàng (COD)</div>
+                                <div class="payment-card-desc">Trả tiền mặt trực tiếp cho nhân viên giao hàng.</div>
+                            </div>
+                        </div>
+                    </label>
+
+                    <!-- 2. Chuyển khoản -->
+                    <label class="payment-card">
+                        <div class="payment-card-left">
+                            <input type="radio" name="paymentMethod" value="BANK_TRANSFER">
+                            <div>
+                                <div class="payment-card-title">🏦 Chuyển khoản ngân hàng</div>
+                                <div class="payment-card-desc">Thanh toán qua tài khoản ngân hàng của Panthera.</div>
+                            </div>
+                        </div>
+                    </label>
+
+                    <!-- 3. Thanh toán bằng Xu -->
+                    <label class="payment-card coin-option">
+                        <div class="payment-card-left">
+                            <input type="radio" name="paymentMethod" value="COIN">
+                            <div>
+                                <div class="payment-card-title" style="color: var(--primary);">🪙 Thanh toán bằng Xu (Người nhận trả 0 đ)</div>
+                                <div class="payment-card-desc">
+                                    Cần <strong style="color:#fff;" th:text="${requiredCoins} + ' Xu'">0 Xu</strong> •
+                                    Số dư ví: <strong style="color:#34d399;" th:text="${walletBalance} + ' Xu'">0 Xu</strong>
+                                </div>
+                            </div>
+                        </div>
+                        <a th:if="${walletBalance < requiredCoins}" th:href="@{/wallet}" class="btn-topup-inline">
+                            + Nạp thêm
+                        </a>
+                    </label>
+                </div>
             </div>
 
             <button type="submit" class="btn-submit">XÁC NHẬN ĐẶT HÀNG</button>
@@ -174,6 +259,9 @@
         <div class="total-row">
             <span>TỔNG CỘNG</span>
             <strong th:text="${#numbers.formatDecimal(total, 0, 'POINT', 0, 'POINT')} + ' đ'">0 đ</strong>
+        </div>
+        <div class="coin-equiv">
+            Quy đổi nếu trả bằng Xu: <strong th:text="${requiredCoins} + ' Xu'">0 Xu</strong> (Thu hộ 0 đ)
         </div>
     </section>
 

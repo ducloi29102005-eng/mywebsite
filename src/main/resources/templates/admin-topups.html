@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý Nạp Xu | Panthera Admin</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --primary: #ff5a00;
+            --primary-hover: #e04e00;
+            --primary-glow: rgba(255, 90, 0, 0.25);
+            --danger: #ef4444;
+            --success: #10b981;
+            --warning: #facc15;
+            --bg-dark: #07080a;
+            --bg-sidebar: #0b0d12;
+            --surface: #14171f;
+            --surface-hover: #1b1f2a;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-light: rgba(255, 255, 255, 0.15);
+            --text-main: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #64748b;
+        }
+
+        * { box-sizing: border-box; }
+
+     body {
+            margin: 0; font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+            background-color: var(--bg-dark); color: var(--text-main);
+            display: flex; height: 100vh; overflow: hidden;
+            background-image: radial-gradient(circle at top right, rgba(255, 90, 0, 0.05) 0%, transparent 40%);
+        }
+
+        /* ==================== 1. SIDEBAR ==================== */
+        .sidebar {
+            width: 280px; background: var(--bg-sidebar); padding: 32px 24px;
+            display: flex; flex-direction: column; border-right: 1px solid var(--border);
+            box-shadow: 10px 0 30px rgba(0,0,0,0.3); z-index: 10;
+        }
+        .sidebar-brand {
+            font-size: 20px; font-weight: 900; color: #fff; letter-spacing: 1px;
+            margin-bottom: 40px; display: flex; align-items: center; gap: 12px;
+        }
+        .sidebar-brand span { color: var(--primary); }
+        .sidebar-brand-icon {
+            width: 36px; height: 36px; background: rgba(255, 90, 0, 0.15);
+            border: 1px solid var(--primary); border-radius: 10px;
+            display: flex; align-items: center; justify-content: center; font-size: 18px;
+        }
+
+        .nav-links { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; flex: 1; }
+        .nav-links li { margin-bottom: 10px; }
+        .nav-links a {
+            display: flex; align-items: center; gap: 12px; padding: 14px 18px;
+            color: var(--text-secondary); text-decoration: none; border-radius: 12px;
+            font-weight: 600; font-size: 14.5px; transition: all 0.25s; border: 1px solid transparent;
+        }
+        .nav-links a:hover { background: rgba(255, 255, 255, 0.03); color: #fff; }
+        .nav-links a.active {
+            background: linear-gradient(90deg, rgba(255, 90, 0, 0.15) 0%, transparent 100%);
+            color: var(--primary); font-weight: 700; border-left: 3px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+        }
+
+        .logout-btn {
+            color: #fca5a5 !important; background: rgba(239, 68, 68, 0.08) !important;
+            border: 1px solid rgba(239, 68, 68, 0.2) !important; text-align: center;
+            display: block; width: 100%; padding: 14px 20px; border-radius: 12px;
+            font-weight: 700; cursor: pointer; transition: 0.2s; font-family: inherit; margin-top: 20px;
+        }
+        .logout-btn:hover { background: var(--danger) !important; color: #fff !important; box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); }
+
+        /* ==================== 2. MAIN CONTENT ==================== */
+        .main-content { flex: 1; padding: 48px; overflow-y: auto; }
+
+        .header-wrapper {
+            display: flex; justify-content: space-between; align-items: center; margin-bottom: 36px;
+        }
+        .header-title { margin-bottom: 0; }
+        .header-title h2 { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.5px; color: #fff; }
+        .header-title p { margin: 8px 0 0 0; color: var(--text-muted); font-size: 14.5px; }
+
+        .user-profile-badge {
+            display: flex; align-items: center; gap: 12px; background: rgba(255, 255, 255, 0.03);
+            padding: 8px 12px 8px 20px; border-radius: 50px; border: 1px solid var(--border-light);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+        .user-profile-info { text-align: right; }
+        .user-profile-name { font-size: 15px; font-weight: 800; color: #fff; }
+        .user-profile-role { font-size: 11.5px; font-weight: 700; color: var(--primary); letter-spacing: 0.5px; }
+        .user-avatar {
+            width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center;
+            justify-content: center; font-size: 18px; font-weight: 900; color: #fff;
+            background: linear-gradient(135deg, var(--primary), #ff7a00);
+            box-shadow: 0 4px 10px var(--primary-glow); border: 2px solid var(--surface);
+        }
+
+        /* Thông báo */
+        .alert { padding: 14px 18px; border-radius: 12px; margin-bottom: 24px; font-weight: 600; font-size: 14px; }
+        .alert-success { background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.35); color: #34d399; }
+        .alert-error { background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.35); color: #f87171; }
+
+        /* Stats */
+        .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 32px; }
+        .stat-card {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+            padding: 28px; display: flex; flex-direction: column; position: relative; overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); transition: 0.3s;
+        }
+        .stat-card:hover { transform: translateY(-4px); border-color: var(--border-light); }
+        .stat-card span { font-size: 12px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; margin-bottom: 12px; }
+        .stat-card h3 { margin: 0; font-size: 32px; font-weight: 900; line-height: 1.1; color: var(--text-main); }
+
+        /* Filter Tabs */
+        .filter-bar { display: flex; gap: 10px; margin-bottom: 20px; flex-wrap: wrap; }
+        .filter-btn {
+            padding: 9px 18px; border-radius: 10px; text-decoration: none; font-size: 13.5px; font-weight: 700;
+            background: var(--surface); color: var(--text-secondary); border: 1px solid var(--border); transition: 0.2s;
+        }
+        .filter-btn:hover { border-color: var(--border-light); color: #fff; }
+        .filter-btn.active { background: rgba(255, 90, 0, 0.15); color: var(--primary); border-color: var(--primary); }
+
+        /* Table */
+        .table-container {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.25); overflow-x: auto;
+        }
+        table { width: 100%; border-collapse: collapse; text-align: left; font-size: 14px; }
+        th { background: rgba(0,0,0,0.2); padding: 18px 20px; color: var(--text-muted); font-weight: 700; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+        td { padding: 16px 20px; border-bottom: 1px solid rgba(255,255,255,0.04); vertical-align: middle; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background: var(--surface-hover); }
+
+        /* Status Badges */
+        .badge-status { padding: 6px 14px; border-radius: 99px; font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; }
+        .badge-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; }
+        .badge-PENDING { background: rgba(234, 179, 8, 0.14); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3); }
+        .badge-PENDING::before { background: #facc15; box-shadow: 0 0 8px #facc15; }
+        .badge-SUCCESS { background: rgba(16, 185, 129, 0.12); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.25); }
+        .badge-SUCCESS::before { background: #34d399; }
+        .badge-FAILED { background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.25); }
+        .badge-FAILED::before { background: #f87171; }
+
+        /* Action Buttons */
+        .action-group { display: flex; justify-content: flex-end; gap: 8px; }
+        .btn-sm {
+            padding: 8px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700;
+            cursor: pointer; font-family: inherit; border: none; transition: 0.2s;
+        }
+        .btn-approve { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.4); }
+        .btn-approve:hover { background: #10b981; color: #07080a; }
+        .btn-reject { background: rgba(239, 68, 68, 0.12); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+        .btn-reject:hover { background: #ef4444; color: #fff; }
+    </style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <div class="sidebar-brand-icon">P</div>
+        <span>ADMIN</span>
+    </div>
+    <ul class="nav-links">
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'READ')">
+            <a th:href="@{/admin/dashboard}">🛡 Quản lý Tài khoản</a>
+        </li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('PRODUCT', 'READ')">
+            <a th:href="@{/admin/products}">📦 Quản lý Sản phẩm</a>
+        </li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'READ')">
+            <a th:href="@{/admin/orders}">🧾 Quản lý Đơn hàng</a>
+        </li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN')">
+            <a th:href="@{/admin/topups}" class="active">💳 Quản lý Nạp Xu</a>
+        </li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')">
+            <a th:href="@{/admin/chat}">💬 Hỗ trợ Khách hàng</a>
+        </li>
+        <li><a th:href="@{/}">🏠 Quay lại Website</a></li>
+        <li style="margin-top: auto;">
+            <form th:action="@{/logout}" method="post" style="margin: 0; padding: 0;">
+                <button type="submit" class="logout-btn">ĐĂNG XUẤT</button>
+            </form>
+        </li>
+    </ul>
+</aside>
+
+<main class="main-content">
+    <div class="header-wrapper">
+        <div class="header-title">
+            <h2>QUẢN LÝ CỔNG NẠP XU</h2>
+            <p>Theo dõi doanh thu nạp game và duyệt các đơn chuyển khoản chờ xác nhận</p>
+        </div>
+
+        <div class="user-profile-badge">
+            <div class="user-profile-info">
+                <div class="user-profile-name" th:text="${adminUsername}">admin</div>
+                <div class="user-profile-role">ADMIN</div>
+            </div>
+            <div class="user-avatar" th:text="${#strings.substring(adminUsername, 0, 1).toUpperCase()}">A</div>
+        </div>
+    </div>
+
+    <div th:if="${successMsg}" class="alert alert-success" th:text="${successMsg}"></div>
+    <div th:if="${errorMsg}" class="alert alert-error" th:text="${errorMsg}"></div>
+
+    <!-- Thống kê -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <span>ĐƠN CHỜ DUYỆT (PENDING)</span>
+            <h3 style="color: var(--warning);" th:text="${pendingCount}">0</h3>
+        </div>
+        <div class="stat-card">
+            <span>TỔNG DOANH THU NẠP (THÀNH CÔNG)</span>
+            <h3 style="color: var(--primary);" th:text="${#numbers.formatDecimal(totalRevenueVnd, 0, 'POINT', 0, 'POINT')} + ' đ'">0 đ</h3>
+        </div>
+        <div class="stat-card">
+            <span>TỔNG XU ĐÃ PHÁT HÀNH</span>
+            <h3 style="color: var(--success);" th:text="${totalCoinsIssued} + ' Xu'">0 Xu</h3>
+        </div>
+    </div>
+
+    <!-- Bộ lọc trạng thái -->
+    <div class="filter-bar">
+        <a th:href="@{/admin/topups(status='ALL')}" class="filter-btn" th:classappend="${selectedStatus == 'ALL'} ? 'active'">Tất cả</a>
+        <a th:href="@{/admin/topups(status='PENDING')}" class="filter-btn" th:classappend="${selectedStatus == 'PENDING'} ? 'active'">⏳ Chờ duyệt</a>
+        <a th:href="@{/admin/topups(status='SUCCESS')}" class="filter-btn" th:classappend="${selectedStatus == 'SUCCESS'} ? 'active'">✓ Thành công</a>
+        <a th:href="@{/admin/topups(status='FAILED')}" class="filter-btn" th:classappend="${selectedStatus == 'FAILED'} ? 'active'">✕ Thất bại</a>
+    </div>
+
+    <!-- Bảng đơn nạp -->
+    <div class="table-container">
+        <table>
+            <thead>
+            <tr>
+                <th>Mã đơn</th>
+                <th>Người chơi</th>
+                <th>Số tiền (VNĐ)</th>
+                <th>Xu quy đổi</th>
+                <th>Cổng nạp</th>
+                <th>Thời gian</th>
+                <th>Trạng thái</th>
+                <th style="text-align: right;">Hành động</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="o : ${orders}">
+                <td style="font-family: monospace; color: var(--text-muted);"
+                    th:text="'#' + ${o.id.length() > 6 ? #strings.substring(o.id, o.id.length() - 6).toUpperCase() : o.id}">#A1B2C3</td>
+                <td style="font-weight: 700; color: #fff;" th:text="${o.userId}">username</td>
+                <td style="font-weight: 700; color: var(--primary);"
+                    th:text="${#numbers.formatDecimal(o.amountVnd, 0, 'POINT', 0, 'POINT')} + ' đ'">50.000 đ</td>
+                <td style="font-weight: 700; color: #34d399;" th:text="'+' + ${o.coins} + ' Xu'">+50 Xu</td>
+                <td th:text="${o.paymentMethod}">BANK</td>
+                <td style="color: var(--text-secondary);" th:text="${#temporals.format(o.createdAt, 'dd/MM/yyyy HH:mm')}">27/11/2026 14:30</td>
+                <td>
+                    <span th:class="'badge-status badge-' + ${o.status}"
+                          th:text="${o.status == 'PENDING' ? 'Chờ duyệt' : (o.status == 'SUCCESS' ? 'Thành công' : 'Thất bại')}">PENDING</span>
+                </td>
+                <td style="text-align: right;">
+                    <div class="action-group" th:if="${o.status == 'PENDING'}">
+                        <form th:action="@{/admin/topups/approve}" method="post" style="margin:0;">
+                            <input type="hidden" name="orderId" th:value="${o.id}">
+                            <button type="submit" class="btn-sm btn-approve"
+                                    onclick="return confirm('Xác nhận đã nhận tiền và cộng Xu cho người chơi này?');">
+                                ✓ Duyệt
+                            </button>
+                        </form>
+                        <form th:action="@{/admin/topups/reject}" method="post" style="margin:0;">
+                            <input type="hidden" name="orderId" th:value="${o.id}">
+                            <button type="submit" class="btn-sm btn-reject"
+                                    onclick="return confirm('Từ chối đơn nạp này?');">
+                                ✕ Từ chối
+                            </button>
+                        </form>
+                    </div>
+                    <span th:unless="${o.status == 'PENDING'}" style="color: var(--text-muted); font-size: 13px;">Đã xử lý</span>
+                </td>
+            </tr>
+            <tr th:if="${orders.empty}">
+                <td colspan="8" style="text-align: center; padding: 36px; color: var(--text-muted);">
+                    Chưa có đơn nạp nào trong mục này.
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</main>
+
+</body>
+</html>

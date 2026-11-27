@@ -6,127 +6,395 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quản lý Đơn hàng | Panthera Admin</title>
-    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
         :root {
-            --primary: #ff5a00; --bg-dark: #07080a; --sidebar: #0f1115;
-            --surface: #14171f; --border: rgba(255, 255, 255, 0.08);
-            --text-main: #f8fafc; --text-secondary: #94a3b8;
+            --primary: #ff5a00;
+            --primary-hover: #e04e00;
+            --primary-glow: rgba(255, 90, 0, 0.25);
+            --danger: #ef4444;
+            --success: #10b981;
+            --bg-dark: #07080a;
+            --bg-sidebar: #0b0d12;
+            --surface: #14171f;
+            --surface-hover: #1b1f2a;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-light: rgba(255, 255, 255, 0.15);
+            --text-main: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #64748b;
         }
+
+        * { box-sizing: border-box; }
+
         body {
-            margin: 0; font-family: 'Be Vietnam Pro', sans-serif;
-            background-color: var(--bg-dark); color: var(--text-main);
-            display: flex; height: 100vh; overflow: hidden;
+            margin: 0;
+            font-family: 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+            overflow: hidden;
+            background-image: radial-gradient(circle at top right, rgba(255, 90, 0, 0.05) 0%, transparent 40%);
         }
 
-        /* SIDEBAR GIỮ NGUYÊN TỪ CÁC TRANG TRƯỚC */
-        .sidebar { width: 260px; background: var(--sidebar); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
-        .brand { height: 80px; display: flex; align-items: center; padding: 0 24px; font-weight: 800; font-size: 20px; color: #fff; border-bottom: 1px solid var(--border); }
-        .brand span { color: var(--primary); margin-left: 10px; }
-        .brand div { width: 32px; height: 32px; background: var(--primary); border-radius: 8px; display: flex; align-items: center; justify-content: center; color: #fff; }
-        .nav-menu { padding: 20px 0; flex: 1; }
-        .nav-item { padding: 15px 24px; display: flex; align-items: center; color: var(--text-secondary); text-decoration: none; font-weight: 600; transition: 0.3s; }
-        .nav-item:hover { color: #fff; background: rgba(255,255,255,0.03); }
-        .nav-item.active { color: var(--primary); border-right: 3px solid var(--primary); background: linear-gradient(90deg, transparent, rgba(255, 90, 0, 0.05)); }
+        /* ==================== 1. SIDEBAR ==================== */
+        .sidebar {
+            width: 280px;
+            background: var(--bg-sidebar);
+            padding: 32px 24px;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--border);
+            box-shadow: 10px 0 30px rgba(0, 0, 0, 0.3);
+            z-index: 10;
+        }
+        .sidebar-brand {
+            font-size: 20px;
+            font-weight: 900;
+            color: #fff;
+            letter-spacing: 1px;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .sidebar-brand span { color: var(--primary); }
+        .sidebar-brand-icon {
+            width: 36px;
+            height: 36px;
+            background: rgba(255, 90, 0, 0.15);
+            border: 1px solid var(--primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
 
-        /* NỘI DUNG CHÍNH */
-        .main-content { flex: 1; overflow-y: auto; padding: 40px; background-image: radial-gradient(circle at top right, rgba(255, 90, 0, 0.05) 0%, transparent 40%); }
-        .page-header { margin-bottom: 40px; }
-        .page-header h1 { margin: 0 0 10px 0; font-size: 28px; font-weight: 800; text-transform: uppercase; }
-        /* Khung hiển thị User góc phải */
+        .nav-links {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+        .nav-links li { margin-bottom: 10px; }
+        .nav-links a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 18px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 14.5px;
+            transition: all 0.25s;
+            border: 1px solid transparent;
+        }
+        .nav-links a:hover {
+            background: rgba(255, 255, 255, 0.03);
+            color: #fff;
+        }
+        .nav-links a.active {
+            background: linear-gradient(90deg, rgba(255, 90, 0, 0.15) 0%, transparent 100%);
+            color: var(--primary);
+            font-weight: 700;
+            border-left: 3px solid var(--primary);
+            border-radius: 0 12px 12px 0;
+        }
+
+        .logout-btn {
+            color: #fca5a5 !important;
+            background: rgba(239, 68, 68, 0.08) !important;
+            border: 1px solid rgba(239, 68, 68, 0.2) !important;
+            text-align: center;
+            display: block;
+            width: 100%;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.2s;
+            font-family: inherit;
+            margin-top: 20px;
+        }
+        .logout-btn:hover {
+            background: var(--danger) !important;
+            color: #fff !important;
+            box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4);
+        }
+
+        /* ==================== 2. MAIN CONTENT ==================== */
+        .main-content {
+            flex: 1;
+            padding: 48px;
+            overflow-y: auto;
+        }
+
         .header-wrapper {
-            display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 36px;
+            gap: 20px;
         }
-        .page-header { margin-bottom: 0; }
+        .header-title { margin-bottom: 0; }
+        .header-title h2 {
+            margin: 0;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            color: #fff;
+            text-transform: uppercase;
+        }
+        .header-title p {
+            margin: 8px 0 0 0;
+            color: var(--text-muted);
+            font-size: 14.5px;
+        }
+
         .user-profile-badge {
-            display: flex; align-items: center; gap: 12px; background: rgba(255, 255, 255, 0.03);
-            padding: 8px 12px 8px 20px; border-radius: 50px; border: 1px solid var(--border-light);
-            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            padding: 8px 12px 8px 20px;
+            border-radius: 50px;
+            border: 1px solid var(--border-light);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            flex-shrink: 0;
         }
         .user-profile-info { text-align: right; }
         .user-profile-name { font-size: 15px; font-weight: 800; color: #fff; }
-        .user-profile-role { font-size: 11.5px; font-weight: 700; color: var(--primary); letter-spacing: 0.5px; }
+        .user-profile-role {
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--primary);
+            letter-spacing: 0.5px;
+        }
         .user-avatar {
-            width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center;
-            justify-content: center; font-size: 18px; font-weight: 900; color: #fff;
+            width: 42px;
+            height: 42px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 900;
+            color: #fff;
             background: linear-gradient(135deg, var(--primary), #ff7a00);
-            box-shadow: 0 4px 10px var(--primary-glow); border: 2px solid var(--surface);
+            box-shadow: 0 4px 10px var(--primary-glow);
+            border: 2px solid var(--surface);
         }
 
-        /* BẢNG ĐƠN HÀNG */
-        .order-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; margin-bottom: 24px; overflow: hidden; }
+        /* ==================== 3. ĐƠN HÀNG ==================== */
+        .order-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            margin-bottom: 24px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+            transition: border-color 0.25s;
+        }
+        .order-card:hover { border-color: var(--border-light); }
+
         .order-header {
-            padding: 20px 24px; background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--border);
-            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 24px;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
         }
         .order-id { font-weight: 700; color: #fff; font-size: 16px; }
-        .order-date { color: var(--text-secondary); font-size: 13px; margin-left: 10px; }
+        .order-date { color: var(--text-muted); font-size: 13px; margin-left: 10px; }
 
         /* TRẠNG THÁI (STATUS BADGES) */
-        .status-badge { padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
-        .status-PENDING { background: rgba(234, 179, 8, 0.15); color: #facc15; border: 1px solid rgba(234, 179, 8, 0.3); }
-        .status-PACKED { background: rgba(56, 189, 248, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.3); }
-        .status-SHIPPING { background: rgba(168, 85, 247, 0.15); color: #a855f7; border: 1px solid rgba(168, 85, 247, 0.3); }
-        .status-COMPLETED { background: rgba(34, 197, 94, 0.15); color: #22c55e; border: 1px solid rgba(34, 197, 94, 0.3); }
-        .status-CANCELLED { background: rgba(239, 68, 68, 0.15); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.3); }
+        .status-badge {
+            padding: 6px 14px;
+            border-radius: 99px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status-badge::before {
+            content: '';
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .status-PENDING {
+            background: rgba(234, 179, 8, 0.14);
+            color: #facc15;
+            border: 1px solid rgba(234, 179, 8, 0.3);
+        }
+        .status-PENDING::before { background: #facc15; }
 
-        .order-body { padding: 24px; display: grid; grid-template-columns: 2fr 1fr; gap: 30px; }
+        .status-PACKED {
+            background: rgba(56, 189, 248, 0.14);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.3);
+        }
+        .status-PACKED::before { background: #38bdf8; }
 
-        /* Customer Info */
-        .info-block p { margin: 0 0 10px 0; font-size: 14px; color: var(--text-secondary); }
+        .status-SHIPPING {
+            background: rgba(168, 85, 247, 0.14);
+            color: #c084fc;
+            border: 1px solid rgba(168, 85, 247, 0.3);
+        }
+        .status-SHIPPING::before { background: #c084fc; }
+
+        .status-COMPLETED {
+            background: rgba(16, 185, 129, 0.14);
+            color: #34d399;
+            border: 1px solid rgba(16, 185, 129, 0.25);
+        }
+        .status-COMPLETED::before { background: #34d399; }
+
+        .status-CANCELLED {
+            background: rgba(239, 68, 68, 0.14);
+            color: #f87171;
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+        .status-CANCELLED::before { background: #f87171; }
+
+        .order-body {
+            padding: 24px;
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 30px;
+        }
+
+        .info-block p {
+            margin: 0 0 10px 0;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+        .info-block p:last-child { margin-bottom: 0; }
         .info-block strong { color: #fff; }
 
-        /* Items List */
-        .item-row { display: flex; align-items: center; gap: 15px; margin-bottom: 12px; }
-        .item-row img { width: 50px; height: 50px; border-radius: 6px; object-fit: cover; }
-        .item-info h5 { margin: 0 0 4px 0; font-size: 14px; }
-        .item-info span { font-size: 12px; color: var(--text-secondary); }
+        .item-row {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin-bottom: 12px;
+        }
+        .item-row:last-child { margin-bottom: 0; }
+        .item-row img {
+            width: 50px;
+            height: 50px;
+            border-radius: 8px;
+            object-fit: cover;
+            border: 1px solid var(--border);
+        }
+        .item-info h5 { margin: 0 0 4px 0; font-size: 14px; color: #fff; }
+        .item-info span { font-size: 12px; color: var(--text-muted); }
 
         .order-footer {
-            padding: 20px 24px; border-top: 1px solid var(--border); background: rgba(0,0,0,0.2);
-            display: flex; justify-content: space-between; align-items: center;
+            padding: 20px 24px;
+            border-top: 1px solid var(--border);
+            background: rgba(0, 0, 0, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
         }
-        .total-price { font-size: 20px; font-weight: 800; color: var(--primary); }
+        .total-price {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--primary);
+        }
 
-        /* Nút hành động */
         .action-form { display: inline-block; margin-left: 10px; }
-        .btn { padding: 10px 20px; border-radius: 8px; font-weight: 700; cursor: pointer; border: none; transition: 0.3s; font-family: inherit; font-size: 13px; text-transform: uppercase;}
-        .btn-pack { background: rgba(56, 189, 248, 0.1); color: #38bdf8; border: 1px solid #38bdf8; }
-        .btn-pack:hover { background: #38bdf8; color: #000; }
-        .btn-ship { background: rgba(168, 85, 247, 0.1); color: #a855f7; border: 1px solid #a855f7; }
+        .btn {
+            padding: 10px 20px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            transition: 0.25s;
+            font-family: inherit;
+            font-size: 13px;
+            text-transform: uppercase;
+        }
+        .btn-pack {
+            background: rgba(56, 189, 248, 0.12);
+            color: #38bdf8;
+            border: 1px solid rgba(56, 189, 248, 0.45);
+        }
+        .btn-pack:hover { background: #38bdf8; color: #07080a; }
+        .btn-ship {
+            background: rgba(168, 85, 247, 0.12);
+            color: #c084fc;
+            border: 1px solid rgba(168, 85, 247, 0.45);
+        }
         .btn-ship:hover { background: #a855f7; color: #fff; }
-        .btn-cancel { background: transparent; color: var(--text-secondary); text-decoration: underline; margin-right: 15px; }
-        .btn-cancel:hover { color: #ef4444; }
+        .btn-cancel {
+            background: transparent;
+            color: var(--text-secondary);
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: underline;
+            margin-right: 12px;
+        }
+        .btn-cancel:hover { color: var(--danger); }
     </style>
 </head>
 <body>
 
 <aside class="sidebar">
-    <div class="brand"><div>P</div><span>ADMIN</span></div>
-    <nav class="nav-menu">
-        <a sec:authorize="hasPermission('USER', 'READ')" th:href="@{/admin/dashboard}" class="nav-item">Tài khoản & Phân quyền</a>
-        <a sec:authorize="hasPermission('PRODUCT', 'READ')" th:href="@{/admin/products}" class="nav-item">Quản lý Sản phẩm</a>
-        <!-- Đưa sec:authorize trực tiếp vào thẻ a và thêm class active -->
-        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')">
-            <a th:href="@{/admin/chat}" class="nav-item">💬 Hỗ trợ Khách hàng</a>
+    <div class="sidebar-brand">
+        <div class="sidebar-brand-icon">P</div>
+        <span>ADMIN</span>
+    </div>
+    <ul class="nav-links">
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('USER', 'READ')">
+            <a th:href="@{/admin/dashboard}">🛡 Quản lý Tài khoản</a>
         </li>
-        <!-- Cập nhật thẻ này trong admin-dashboard.html, admin-products.html, admin-orders.html... -->
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasPermission('PRODUCT', 'READ')">
+            <a th:href="@{/admin/products}">📦 Quản lý Sản phẩm</a>
+        </li>
         <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'READ')">
-            <!-- Đã thêm class="nav-item" vào thẻ a dưới đây -->
-            <a th:href="@{/admin/orders}" class="nav-item active">🧾 Quản lý Đơn hàng</a>
+            <a th:href="@{/admin/orders}" class="active">🧾 Quản lý Đơn hàng</a>
         </li>
-        <a th:href="@{/}" class="nav-item" style="margin-top: auto; border-top: 1px solid var(--border);">Quay lại Website</a>
-    </nav>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('TOPUP_MANAGER') or hasAuthority('ROLE_TOPUP_MANAGER')">
+            <a th:href="@{/admin/topups}">💳 Quản lý Nạp Xu</a>
+        </li>
+        <li sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('CUSTOMER_SUPPORT') or hasAuthority('ROLE_CUSTOMER_SUPPORT')">
+            <a th:href="@{/admin/chat}">💬 Hỗ trợ Khách hàng</a>
+        </li>
+        <li>
+            <a th:href="@{/}">🏠 Quay lại Website</a>
+        </li>
+        <li style="margin-top: auto;">
+            <form th:action="@{/logout}" method="post" style="margin: 0; padding: 0;">
+                <button type="submit" class="logout-btn">
+                    ĐĂNG XUẤT
+                </button>
+            </form>
+        </li>
+    </ul>
 </aside>
 
 <main class="main-content">
     <div class="header-wrapper">
-        <div class="page-header">
-            <h1>TRUNG TÂM XỬ LÝ ĐƠN HÀNG</h1>
-            <p style="color: var(--text-secondary); margin:0;">Quản lý đóng gói và vận chuyển</p>
+        <div class="header-title">
+            <h2>TRUNG TÂM XỬ LÝ ĐƠN HÀNG</h2>
+            <p>Quản lý đóng gói và vận chuyển trên hệ thống Panthera Hub</p>
         </div>
 
-        <!-- HIỂN THỊ TÀI KHOẢN ĐANG ĐĂNG NHẬP -->
         <div class="user-profile-badge" th:if="${currentUser != null}">
             <div class="user-profile-info">
                 <div class="user-profile-name" th:text="${currentUser.username}">Username</div>
@@ -135,23 +403,22 @@
             <div class="user-avatar" th:text="${#strings.substring(currentUser.username, 0, 1).toUpperCase()}">U</div>
         </div>
     </div>
-    <div th:if="${orders.empty}" style="text-align: center; padding: 50px; background: var(--surface); border-radius: 16px; color: var(--text-secondary);">
+
+    <div th:if="${orders.empty}" style="text-align: center; padding: 50px; background: var(--surface); border: 1px solid var(--border); border-radius: 16px; color: var(--text-secondary);">
         Chưa có đơn hàng nào trong hệ thống.
     </div>
 
-    <!-- Lặp qua từng đơn hàng -->
     <div th:each="order : ${orders}" class="order-card">
         <div class="order-header">
             <div>
                 <span class="order-id" th:text="'#' + ${#strings.substring(order.id, order.id.length() - 6, order.id.length()).toUpperCase()}">#123456</span>
                 <span class="order-date" th:text="${#temporals.format(order.orderDate, 'dd/MM/yyyy HH:mm')}">20/11/2026</span>
             </div>
-            <!-- Hiển thị badge trạng thái -->
-            <span th:class="'status-badge status-' + ${order.status}" th:text="${order.status == 'PENDING' ? 'Chờ xác nhận' : (order.status == 'PACKED' ? 'Đã đóng gói' : (order.status == 'SHIPPING' ? 'Đang giao hàng' : (order.status == 'COMPLETED' ? 'Hoàn thành' : 'Đã hủy')))}">PENDING</span>
+            <span th:class="'status-badge status-' + ${order.status}"
+                  th:text="${order.status == 'PENDING' ? 'Chờ xác nhận' : (order.status == 'PACKED' ? 'Đã đóng gói' : (order.status == 'SHIPPING' ? 'Đang giao hàng' : (order.status == 'COMPLETED' ? 'Hoàn thành' : 'Đã hủy')))}">PENDING</span>
         </div>
 
         <div class="order-body">
-            <!-- Cột Trái: Sản phẩm -->
             <div>
                 <div th:each="item : ${order.items}" class="item-row">
                     <img th:src="${item.image}" alt="Item">
@@ -162,7 +429,6 @@
                 </div>
             </div>
 
-            <!-- Cột Phải: Thông tin khách -->
             <div class="info-block" style="border-left: 1px dashed var(--border); padding-left: 30px;">
                 <p>Người nhận: <strong th:text="${order.receiverName}">Nguyễn Văn A</strong></p>
                 <p>Điện thoại: <strong th:text="${order.phone}">0912345678</strong></p>
@@ -172,38 +438,31 @@
         </div>
 
         <div class="order-footer">
-            <!-- Phần hiển thị giá tiền (Ai cũng xem được) -->
             <div class="total-price" th:text="${#numbers.formatDecimal(order.totalAmount, 0, 'POINT', 0, 'POINT')} + ' đ'">0 đ</div>
 
-            <!-- CHÈN ĐOẠN SEC:AUTHORIZE VÀO ĐÂY ĐỂ BỌC LẠI 3 CÁI FORM -->
-            <div sec:authorize="hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'WRITE')">
+            <div style="display: flex; align-items: center; flex-wrap: wrap; gap: 10px;">
+                <div sec:authorize="hasAuthority('ADMIN') or hasAuthority('ROLE_ADMIN') or hasAuthority('ORDER_MANAGER') or hasAuthority('ROLE_ORDER_MANAGER') or hasPermission('ORDER', 'WRITE')">
+                    <form th:if="${order.status == 'PENDING'}" th:action="@{/admin/orders/update-status}" method="post" class="action-form">
+                        <input type="hidden" name="orderId" th:value="${order.id}">
+                        <input type="hidden" name="status" value="CANCELLED">
+                        <button type="submit" class="btn-cancel" onclick="return confirm('Bạn muốn HỦY đơn hàng này?');">Hủy đơn</button>
+                    </form>
 
-                <!-- Nếu PENDING: Có thể Hủy hoặc Xác nhận Đóng gói -->
-                <form th:if="${order.status == 'PENDING'}" th:action="@{/admin/orders/update-status}" method="post" class="action-form">
-                    <input type="hidden" name="orderId" th:value="${order.id}">
-                    <input type="hidden" name="status" value="CANCELLED">
-                    <button type="submit" class="btn-cancel" onclick="return confirm('Bạn muốn HỦY đơn hàng này?');">Hủy đơn</button>
-                </form>
+                    <form th:if="${order.status == 'PENDING'}" th:action="@{/admin/orders/update-status}" method="post" class="action-form">
+                        <input type="hidden" name="orderId" th:value="${order.id}">
+                        <input type="hidden" name="status" value="PACKED">
+                        <button type="submit" class="btn btn-pack">Xác nhận Đóng gói</button>
+                    </form>
 
-                <form th:if="${order.status == 'PENDING'}" th:action="@{/admin/orders/update-status}" method="post" class="action-form">
-                    <input type="hidden" name="orderId" th:value="${order.id}">
-                    <input type="hidden" name="status" value="PACKED">
-                    <button type="submit" class="btn btn-pack">Xác nhận Đóng gói</button>
-                </form>
+                    <form th:if="${order.status == 'PACKED'}" th:action="@{/admin/orders/update-status}" method="post" class="action-form">
+                        <input type="hidden" name="orderId" th:value="${order.id}">
+                        <input type="hidden" name="status" value="SHIPPING">
+                        <button type="submit" class="btn btn-ship">Giao cho Shipper (Đang giao)</button>
+                    </form>
+                </div>
 
-                <!-- Nếu PACKED: Giao cho Shipper -->
-                <form th:if="${order.status == 'PACKED'}" th:action="@{/admin/orders/update-status}" method="post" class="action-form">
-                    <input type="hidden" name="orderId" th:value="${order.id}">
-                    <input type="hidden" name="status" value="SHIPPING">
-                    <button type="submit" class="btn btn-ship">Giao cho Shipper (Đang giao)</button>
-                </form>
-            </div>
-
-            <!-- ĐOẠN NÀY ĐỂ BÊN NGOÀI ĐỂ AI CÓ QUYỀN XEM (READ) VẪN THẤY ĐƯỢC CHỮ THÔNG BÁO -->
-            <div>
-                <!-- Nếu SHIPPING hoặc COMPLETED hoặc CANCELLED: Ẩn nút xử lý -->
                 <span th:if="${order.status == 'SHIPPING'}" style="color: var(--text-secondary); font-size: 14px;">Đang chờ khách nhận hàng...</span>
-                <span th:if="${order.status == 'COMPLETED'}" style="color: #22c55e; font-size: 14px; font-weight: bold;">✓ Giao dịch thành công</span>
+                <span th:if="${order.status == 'COMPLETED'}" style="color: var(--success); font-size: 14px; font-weight: bold;">✓ Giao dịch thành công</span>
             </div>
         </div>
     </div>

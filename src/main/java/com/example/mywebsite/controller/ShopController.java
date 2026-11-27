@@ -5,6 +5,9 @@ import com.example.mywebsite.model.CartItem;
 import com.example.mywebsite.model.Order;
 import com.example.mywebsite.model.Product;
 import com.example.mywebsite.service.ShopService;
+import com.example.mywebsite.model.Wallet;
+import com.example.mywebsite.service.WalletService;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.stereotype.Controller;
@@ -22,6 +25,8 @@ public class ShopController {
 
     @Autowired
     private ShopService shopService;
+    @Autowired
+    private WalletService walletService;
 
     @GetMapping("/shop")
     public String showShopPage(@RequestParam(value = "page", defaultValue = "1") int page,
@@ -108,44 +113,68 @@ public class ShopController {
         return "redirect:/cart";
     }
 
-    // ---------------- THÊM MỚI: Mở trang điền thông tin thanh toán ----------------
-    @GetMapping("/checkout")
-    public String showCheckoutPage(Principal principal, Model model) {
-        String userId = shopService.getUserId(principal);
-        if (userId == null) return "redirect:/login";
+    // ---------------- THÊM MỚI: Mở trang điền thông tin thanh toán ----------------// ---------------- CẬP NHẬT: Mở trang điền thông tin thanh toán ----------------
+        @GetMapping("/checkout")
+        public String showCheckoutPage(Principal principal, Model model) {
+            String userId = shopService.getUserId(principal);
+            if (userId == null) return "redirect:/login";
 
-        shopService.populateUserHeaderData(userId, model); // Tính năng cũ: Giữ nguyên Header
+            shopService.populateUserHeaderData(userId, model); // Giữ nguyên Header cũ
 
-        Cart cart = shopService.getCartByUserId(userId);
-        if (cart.getItems().isEmpty()) {
-            return "redirect:/cart";
+            Cart cart = shopService.getCartByUserId(userId);
+            if (cart.getItems().isEmpty()) {
+                return "redirect:/cart";
+            }
+
+            double total = shopService.calculateCartTotal(cart);
+            // Lấy số dư ví và quy đổi số xu cần thanh toán (1.000 VNĐ = 1 Xu)
+            Wallet wallet = walletService.getOrCreateWallet(principal.getName());
+            long requiredCoins = (long) Math.ceil(total / 1000.0);
+
+            model.addAttribute("cart", cart);
+            model.addAttribute("total", total);
+            model.addAttribute("walletBalance", wallet.getBalance());
+            model.addAttribute("requiredCoins", requiredCoins);
+            return "checkout";
         }
 
-        model.addAttribute("cart", cart);
-        model.addAttribute("total", shopService.calculateCartTotal(cart));
-        return "checkout"; // Sẽ tạo file checkout.html ở bước sau
-    }
+        // ---------------- CẬP NHẬT: Xử lý lưu đơn hàng khi bấm Đặt hàng ----------------
+        @PostMapping("/checkout")
+        public String processCheckout(@RequestParam("receiverName") String receiverName,
+                                      @RequestParam("phone") String phone,
+                                      @RequestParam("address") String address,
+                                      @RequestParam("paymentMethod") String paymentMethod,
+                                      Principal principal,
+                                      RedirectAttributes redirectAttributes) {
+            String userId = shopService.getUserId(principal);
+            if (userId == null) return "redirect:/login";
 
-    // ---------------- CẬP NHẬT: Xử lý lưu đơn hàng khi bấm Đặt hàng ----------------
-    @PostMapping("/checkout")
-    public String processCheckout(@RequestParam("receiverName") String receiverName,
-                                  @RequestParam("phone") String phone,
-                                  @RequestParam("address") String address,
-                                  @RequestParam("paymentMethod") String paymentMethod,
-                                  Principal principal) {
-        String userId = shopService.getUserId(principal);
-        if (userId == null) return "redirect:/login";
+            String finalPaymentMethod = paymentMethod;
 
-        // Truyền thêm dữ liệu người nhận vào Service
-        Order savedOrder = shopService.processCheckout(userId, receiverName, phone, address, paymentMethod);
-        if (savedOrder == null) {
-            return "redirect:/cart";
+            // Nếu người dùng chọn thanh toán bằng Xu -> Trừ xu trước khi tạo đơn
+            if ("COIN".equalsIgnoreCase(paymentMethod)) {
+                Cart cart = shopService.getCartByUserId(userId);
+                if (cart.getItems().isEmpty()) {
+                    return "redirect:/cart";
+                }
+                double total = shopService.calculateCartTotal(cart);
+                String error = walletService.payOrderWithCoins(principal.getName(), (long) total, "Đơn hàng của " + receiverName);
+                if (error != null) {
+                    redirectAttributes.addFlashAttribute("errorMsg", error);
+                    return "redirect:/checkout"; // Không đủ xu -> Quay lại trang thanh toán, giữ nguyên giỏ hàng
+                }
+                // Ghi rõ vào đơn hàng để Admin/Shipper biết đã trả trước, không thu tiền mặt
+                finalPaymentMethod = "THANH TOÁN BẰNG XU (ĐÃ THANH TOÁN - THU HỘ 0 đ)";
+            }
+
+            // Truyền dữ liệu người nhận vào Service cũ
+            Order savedOrder = shopService.processCheckout(userId, receiverName, phone, address, finalPaymentMethod);
+            if (savedOrder == null) {
+                return "redirect:/cart";
+            }
+
+            return "redirect:/order-success/" + savedOrder.getId();
         }
-
-        // Tính năng cũ: Chuyển hướng sang trang báo thành công
-        return "redirect:/order-success/" + savedOrder.getId();
-    }
-
     @GetMapping("/order-success/{orderId}")
     public String showOrderSuccess(@PathVariable("orderId") String orderId, Principal principal, Model model) {
         String userId = shopService.getUserId(principal);
@@ -180,6 +209,7 @@ public class ShopController {
         shopService.generateTestProducts(5);
         return "redirect:/shop";
     }
+
     @PostMapping("/orders/action")
     public String processOrderAction(@RequestParam("orderId") String orderId,
                                      @RequestParam("action") String action,
@@ -188,6 +218,6 @@ public class ShopController {
         if (userId != null) {
             shopService.handleUserOrderAction(userId, orderId, action);
         }
-        return "redirect:/orders"; // Load lại trang lịch sử đơn hàng
+        return "redirect:/orders";
     }
 }

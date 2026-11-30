@@ -18,10 +18,12 @@ services:
     restart: unless-stopped
 
   app:
-    build: .
+    image: ducloi05/mywebsite:latest
     container_name: panthera-web
     ports:
       - "8080:8080"
+    volumes:
+      - ./src/main/resources/application.properties:/config/application.properties:ro
     depends_on:
       - redis
       - mongodb
@@ -30,6 +32,7 @@ services:
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
       SPRING_DATA_MONGODB_URI: mongodb://mongodb:27017/mywebsite
+      SPRING_CONFIG_ADDITIONAL_LOCATION: file:/config/application.properties
     restart: unless-stopped
 
 volumes:

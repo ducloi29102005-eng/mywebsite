@@ -20,8 +20,10 @@ jobs:
           java-version: '17' # Đổi thành '21' nếu pom.xml dùng Java 21
           distribution: 'temurin'
           cache: 'maven'
+      - name: 3. Chạy Unit Test cho WalletService
+        run: mvn test -Dtest=WalletServiceTest
 
-      - name: 3. Biên dịch với Maven
+      - name: 4. Biên dịch với Maven
         run: mvn clean package -DskipTests
 
   build-and-push-docker:
